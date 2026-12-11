@@ -1,0 +1,9 @@
+spotify.json
+error.log
+__pycache__/
+*.pyc
+dist/
+settings.json
+node_modules/
+.wrangler/
+.dev.vars
