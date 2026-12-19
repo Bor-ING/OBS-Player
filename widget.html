@@ -129,10 +129,10 @@
   .v2 .track { stroke-opacity: .25; stroke-linecap: round; }
 
   /* ---- контрастна версія v2 (макет «player cover v2.1»): те саме кільце, але на суцільній затемненій картці 342×96 (колір картки — 23% акценту),
-     світіння — відблиск усередині картки, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
+     світіння — відблиск усередині картки, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 16 px від краю екрана, плитка — у ній із відступом 10 */
   .v21 .stage { display: none; }                         /* зовнішнього світіння немає: воно всередині картки */
   .v21 .panel, .v21.nopanel .panel {
-    display: block; left: 24px; top: 20px; width: 342px; height: 96px;
+    display: block; left: 16px; top: 28px; width: 342px; height: 96px;
     /* база — 23% акценту, зліва м'який відблиск кольору обкладинки (≈11% акценту, до ~75% ширини) */
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) calc(11% * var(--glow)), transparent), transparent 75%),
                 color-mix(in srgb, var(--accent) 23%, #000);
@@ -140,15 +140,15 @@
   }
   .v21.noglow .panel { background: color-mix(in srgb, var(--accent) 23%, #000); }
   .v21 .pad { display: none; }
-  .v21 .badge { translate: 10px -10px; }
-  .v21 .txt { left: 126px; width: 216px; text-shadow: none; }
-  .v21 .title  { top: 41px; }
-  .v21 .artist { top: 73.2px; color: var(--accent); }
+  .v21 .badge { translate: 2px -2px; }
+  .v21 .txt { left: 118px; width: 216px; text-shadow: none; }
+  .v21 .title  { top: 49px; }
+  .v21 .artist { top: 81.2px; color: var(--accent); }
   .v21 .track { stroke: color-mix(in srgb, var(--accent) 42%, #000); stroke-opacity: 1; }
-  .v21.right .lay { transform: translateX(70px); }
-  .v21.top .lay { top: 4px; }
-  .v21.mid .lay { transform: translateY(10px); }
-  .v21.mid.right .lay { transform: translate(70px, 10px); }
+  .v21.right .lay { transform: translateX(86px); }
+  .v21.top .lay { top: -12px; }
+  .v21.mid .lay { transform: translateY(2px); }
+  .v21.mid.right .lay { transform: translate(86px, 2px); }
 
   /* ---- розташування (?pos=bl|br|tl|tr|ml|mr). Для будь-якого, крім bl, джерело в OBS — 1920×1080 на весь екран */
   .right #root { left: auto; right: 0; transform-origin: 100% 100%; }
