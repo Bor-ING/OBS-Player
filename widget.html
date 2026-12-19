@@ -129,12 +129,16 @@
   .v2 .track { stroke-opacity: .25; stroke-linecap: round; }
 
   /* ---- контрастна версія v2 (макет «player cover v2.1»): те саме кільце, але на суцільній затемненій картці 342×96 (колір картки — 23% акценту),
-     світіння лишається під карткою, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
+     світіння — відблиск усередині картки, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
+  .v21 .stage { display: none; }                         /* зовнішнього світіння немає: воно всередині картки */
   .v21 .panel, .v21.nopanel .panel {
     display: block; left: 24px; top: 20px; width: 342px; height: 96px;
-    background: color-mix(in srgb, var(--accent) 23%, #000);
+    /* база — 23% акценту, зліва м'який відблиск кольору обкладинки (≈11% акценту, до ~75% ширини) */
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) calc(11% * var(--glow)), transparent), transparent 75%),
+                color-mix(in srgb, var(--accent) 23%, #000);
     backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
   }
+  .v21.noglow .panel { background: color-mix(in srgb, var(--accent) 23%, #000); }
   .v21 .pad { display: none; }
   .v21 .badge { translate: 10px -10px; }
   .v21 .txt { left: 126px; width: 216px; text-shadow: none; }
