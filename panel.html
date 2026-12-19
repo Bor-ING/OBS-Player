@@ -62,8 +62,9 @@
 
     <section>
       <h2>Версія віджета</h2>
-      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">v2</button><button data-v="2.1">v2.1 (затемнена)</button></div>
-      <div class="hint" id="verhint" style="display:none">У v2.1 картка завжди затемнена, а світіння й підкладка не діють. Працюють заокруглення, QR, колір, швидкість.</div>
+      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button></div>
+      <label class="switch" id="contrastrow">Контрастна версія (затемнена картка)<input type="checkbox" id="contraston"></label>
+      <div class="hint" id="verhint" style="display:none">Картка завжди затемнена, тому «Темна підкладка» не діє. Світіння, заокруглення, QR, колір і швидкість працюють.</div>
     </section>
 
     <section>
@@ -132,7 +133,7 @@
 </main>
 
 <script>
-  const DEF = { ver: 1, pos: "bl", scale: 1, cover: 12, qr: 0, _qr: 6, qrsize: 52, qrzoom: 1, color: "avg",
+  const DEF = { ver: 1, contrast: 0, pos: "bl", scale: 1, cover: 12, qr: 0, _qr: 6, qrsize: 52, qrzoom: 1, color: "avg",
                 glow: 1, _glow: 1, shade: 0, panel: 0, _panel: 0.6, radius: 22, speed: 38 };
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const fmt = { cover: (v) => v + " с", _qr: (v) => v + " с", qrsize: (v) => v + " px", qrzoom: (v) => (+v).toFixed(1) + "×",
@@ -145,6 +146,7 @@
   function widgetCfg() {
     const c = {};
     for (const k of Object.keys(DEF)) if (!k.startsWith("_")) c[k] = cfg[k];
+    c.contrast = $("#contraston").checked ? 1 : 0;
     c.qr = $("#qron").checked ? +cfg._qr : 0;
     c.glow = $("#glowon").checked ? +cfg._glow : 0;
     c.panel = $("#panelon").checked ? +cfg._panel : 0;
@@ -161,7 +163,9 @@
     }
     for (const o of $$("[data-out]")) o.textContent = (fmt[o.dataset.out] || String)(cfg[o.dataset.out]);
     for (const r of $$("[data-dep]")) r.classList.toggle("off", !$("#" + r.dataset.dep).checked);
-    $("#verhint").style.display = +cfg.ver === 2.1 ? "block" : "none";
+    const v2 = +cfg.ver >= 2;
+    $("#contrastrow").style.display = v2 ? "flex" : "none";
+    $("#verhint").style.display = v2 && $("#contraston").checked ? "block" : "none";
     for (const b of $$("#bgsel button")) b.classList.toggle("on", b.dataset.bg === bg);
     preview();
   }
@@ -212,11 +216,11 @@
     seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(seg.dataset.key, isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); });
   for (const el of $$("input[data-key], select[data-key]"))
     el.addEventListener("input", () => set(el.dataset.key, el.type === "range" || !isNaN(+el.value) ? +el.value : el.value));
-  for (const id of ["qron", "glowon", "panelon"]) $("#" + id).addEventListener("change", () => { render(); save(); });
+  for (const id of ["qron", "glowon", "panelon", "contraston"]) $("#" + id).addEventListener("change", () => { render(); save(); });
   $("#bgsel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { bg = b.dataset.bg; localStorage.setItem("np_bg", bg); render(); } });
   $("#keysave").addEventListener("click", () => { localStorage.setItem("np_key", $("#key").value.trim()); $("#keybox").classList.remove("show"); save(); });
   $("#reset").addEventListener("click", () => {
-    cfg = { ...DEF }; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
+    cfg = { ...DEF }; $("#contraston").checked = false; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
   });
   $("#copy").addEventListener("click", () => { navigator.clipboard.writeText($("#obsurl").value); status("Адресу скопійовано", "ok"); });
 
@@ -229,6 +233,8 @@
       for (const k of Object.keys(DEF)) if (saved[k] !== undefined && saved[k] !== null) cfg[k] = saved[k];
       // перемикачі: збережене значення панелі, інакше — стан із меню трея (локальна версія) або типовий
       const pick = (k, fallbackOn) => (saved[k] !== undefined && saved[k] !== null ? +saved[k] > 0 : fallbackOn);
+      if (+cfg.ver === 2.1) { cfg.ver = 2; saved.contrast = 1; }          // старе позначення v2.1
+      $("#contraston").checked = +saved.contrast > 0;
       $("#qron").checked = pick("qr", srv.qr === true);
       $("#glowon").checked = pick("glow", srv.glow !== false);
       $("#panelon").checked = pick("panel", srv.panel === true);

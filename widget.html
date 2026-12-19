@@ -128,9 +128,8 @@
   .v2 .artist { font-weight: 500; }
   .v2 .track { stroke-opacity: .25; stroke-linecap: round; }
 
-  /* ---- версія 2.1 (макет «player cover v2.1»): те саме кільце, але на суцільній затемненій картці 342×96 (колір картки — 23% акценту),
-     без світіння, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
-  .v21 .stage { display: none; }
+  /* ---- контрастна версія v2 (макет «player cover v2.1»): те саме кільце, але на суцільній затемненій картці 342×96 (колір картки — 23% акценту),
+     світіння лишається під карткою, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
   .v21 .panel, .v21.nopanel .panel {
     display: block; left: 24px; top: 20px; width: 342px; height: 96px;
     background: color-mix(in srgb, var(--accent) 23%, #000);
@@ -198,7 +197,8 @@
   /*
     Усі налаштування можна задати в панелі керування (/panel) — вони зберігаються на сервері й
     підхоплюються віджетом без перезавантаження. Параметр в URL переважає панель.
-      ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2», 2.1 — «player cover v2.1» (затемнена картка)
+      ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2»
+      ?contrast=1     лише для v2: контрастна версія на затемненій картці (макет «player cover v2.1»)
       ?pos=bl         розташування: bl, br, tl, tr, ml, mr (низ/верх/середина + ліво/право).
                       Для всього, крім bl, джерело в OBS — 1920×1080 на весь екран
       ?scale=1.3333   масштаб (макет 1920×1080; для полотна 2560×1440 — 1.3333)
@@ -217,7 +217,7 @@
       ?demo=1         показувати приклад треку, коли нічого не грає (для попереднього перегляду)
   */
   const q = new URLSearchParams(location.search);
-  const DEF = { ver: 1, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
+  const DEF = { ver: 1, contrast: 0, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
                 shade: 0, glow: null, panel: null, radius: 22, speed: 38 };
   const POS = ["bl", "br", "tl", "tr", "ml", "mr"];
   let cfg = {};                                          // налаштування з панелі керування (приходять у /now → cfg)
@@ -235,9 +235,10 @@
   function applyLook(srv = {}) {
     const d = document.documentElement, st = (k, v) => d.style.setProperty(k, v);
     const vs = String(opt("ver"));
-    ver = vs === "2.1" ? 2.1 : vs === "2" ? 2 : 1;
-    d.classList.toggle("v2", ver >= 2);
-    d.classList.toggle("v21", ver === 2.1);
+    ver = vs === "2.1" || vs === "2" ? 2 : 1;                       // 2.1 — старе позначення «v2 + контрастна»
+    const contrast = ver === 2 && (vs === "2.1" || ["1", "true"].includes(String(opt("contrast"))));
+    d.classList.toggle("v2", ver === 2);
+    d.classList.toggle("v21", contrast);
     const pos = POS.includes(String(opt("pos"))) ? String(opt("pos")) : "bl";
     d.classList.toggle("right", pos[1] === "r");
     d.classList.toggle("top", pos[0] === "t");
@@ -472,7 +473,7 @@
       let pos = track.position;
       if (track.playing) pos += (performance.now() - syncedAt) / 1000;
       const f = Math.max(0, Math.min(1, pos / track.duration));
-      if (ver >= 2) {
+      if (ver === 2) {
         // v2: прогрес від верхнього центру, решта контуру — темна доріжка; обидва проміжки між ними однакові (G)
         const G = 3.35, p = f * (100 - 2 * G), rest = 100 - 2 * G - p;
         prog.setAttribute("stroke-dasharray", `${p} 200`);
