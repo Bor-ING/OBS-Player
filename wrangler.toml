@@ -1,4 +1,4 @@
-name = "obs-now-playing"
+name = "obs-now-playing-v2"
 main = "worker.js"
 compatibility_date = "2025-06-01"
 
@@ -9,10 +9,10 @@ SPOTIFY_CLIENT_ID = "c3091b5c6f4e40669919b7b886362634"
 #   npx wrangler secret put SPOTIFY_CLIENT_SECRET
 #   npx wrangler secret put SETUP_KEY
 
-# Створи сховище: npx wrangler kv namespace create NP_KV  — і встав id нижче
+# Сховище NP_KV_V2 (уже створене в акаунті)
 [[kv_namespaces]]
 binding = "NP_KV"
-id = "REPLACE_WITH_KV_ID"
+id = "97eefc9dd20645deacaf7863ced75ebe"
 
 # widget.html підключається в worker.js як текст
 [[rules]]

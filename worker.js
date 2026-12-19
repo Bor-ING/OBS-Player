@@ -6,10 +6,14 @@
  *   /            віджет (widget.html)
  *   /now         JSON у тому ж форматі, що й локальний server.py
  *   /cover?u=…   проксі обкладинок Spotify (щоб віджет міг узяти з них колір)
- *   /login?key=  одноразовий вхід у Spotify (потрібен SETUP_KEY)
+ *   /login       одноразовий вхід у Spotify (потрібен SETUP_KEY; форма або ?key=)
+ *   /status      які секрети задані (лише так/ні) і яку адресу додати в Spotify
  *   /callback    сюди повертає Spotify після входу
+ *   /panel       панель керування: версія віджета, розташування й усі параметри
+ *   /settings    GET — збережені налаштування; POST — зберегти (потрібен заголовок X-Setup-Key = SETUP_KEY)
  */
 import widgetHtml from "./widget.html";
+import panelHtml from "./panel.html";
 
 const SCOPES = "user-read-currently-playing user-read-playback-state";
 const CACHE_MS = 2500;                       // не частіше за раз на 2.5 с питаємо Spotify
@@ -18,6 +22,28 @@ let tok = { value: "", exp: 0 };             // access-токен живе в п
 let tokInflight = null;
 let cache = { at: 0, until: 0, base: null };
 let nowInflight = null;
+let cfgCache = { at: 0, value: null };       // налаштування з панелі (KV "cfg"), кеш у пам'яті на 10 с
+
+// дозволені ключі налаштувань і їхні типи (усе інше відкидаємо)
+const CFG_KEYS = { ver: "n", pos: "s", scale: "n", cover: "n", qr: "n", _qr: "n", qrsize: "n", qrzoom: "n", color: "s",
+                   glow: "n", _glow: "n", shade: "n", panel: "n", _panel: "n", radius: "n", speed: "n" };
+function cleanCfg(input) {
+  const out = {};
+  for (const [k, t] of Object.entries(CFG_KEYS)) {
+    const v = input?.[k];
+    if (v === undefined || v === null || v === "") continue;
+    if (t === "n") { const n = Number(v); if (Number.isFinite(n)) out[k] = n; }
+    else out[k] = String(v).slice(0, 20);
+  }
+  return out;
+}
+async function getCfg(env) {
+  if (cfgCache.value && Date.now() - cfgCache.at < 10000) return cfgCache.value;
+  let v = {};
+  try { v = JSON.parse((await env.NP_KV.get("cfg")) || "{}"); } catch {}
+  cfgCache = { at: Date.now(), value: v };
+  return v;
+}
 
 const apiBase = (env) => env.SPOTIFY_API || "https://api.spotify.com";
 const accBase = (env) => env.SPOTIFY_ACCOUNTS || "https://accounts.spotify.com";
@@ -33,7 +59,7 @@ const page = (body, status = 200) =>
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const basic = (env) => "Basic " + btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`);
+const basic = (env) => "Basic " + btoa(`${String(env.SPOTIFY_CLIENT_ID).trim()}:${String(env.SPOTIFY_CLIENT_SECRET).trim()}`);   // пробіли з вставки ігноруємо
 
 // ---------- токени ----------
 async function accessToken(env) {
@@ -128,7 +154,24 @@ export default {
       }
 
       case "/now":
-        return json(await nowPlaying(env));
+        return json({ ...(await nowPlaying(env)), cfg: await getCfg(env) });
+
+      case "/panel":
+        return new Response(panelHtml, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+
+      case "/settings": {
+        if (request.method === "POST") {
+          const key = request.headers.get("X-Setup-Key") || "";
+          if (!env.SETUP_KEY || key.trim() !== String(env.SETUP_KEY).trim()) return json({ error: "bad key" }, 401);
+          let body;
+          try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+          const v = cleanCfg(body);
+          await env.NP_KV.put("cfg", JSON.stringify(v));
+          cfgCache = { at: Date.now(), value: v };
+          return json({ ok: true, cfg: v });
+        }
+        return json({ cfg: await getCfg(env), needsKey: true });
+      }
 
       case "/cover": {
         let u;
@@ -143,13 +186,35 @@ export default {
         });
       }
 
+      case "/status":                                                  // лише так/ні, жодних значень секретів
+        return json({
+          setup_key_set: !!env.SETUP_KEY,
+          client_id_set: !!env.SPOTIFY_CLIENT_ID,
+          client_secret_set: !!env.SPOTIFY_CLIENT_SECRET,
+          kv_bound: !!env.NP_KV,
+          linked: !!(env.NP_KV && (await env.NP_KV.get("refresh"))),
+          redirect_uri_to_add_in_spotify: `${url.origin}/callback`,
+        });
+
       case "/login": {
-        if (!env.SETUP_KEY) return page("Не задано секрет <code>SETUP_KEY</code>.", 503);
-        if (url.searchParams.get("key") !== env.SETUP_KEY) return page("Заборонено.", 403);
+        if (!env.SETUP_KEY) return page("Не задано секрет <code>SETUP_KEY</code>. Виконай <code>npx wrangler secret put SETUP_KEY</code> і спробуй знову.", 503);
+        if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET)
+          return page("<h2>Не вистачає налаштувань</h2><p>Задані не всі змінні Spotify: " +
+            `<code>SPOTIFY_CLIENT_ID</code> — ${env.SPOTIFY_CLIENT_ID ? "є" : "<b>немає</b>"}, ` +
+            `<code>SPOTIFY_CLIENT_SECRET</code> — ${env.SPOTIFY_CLIENT_SECRET ? "є" : "<b>немає</b>"}.</p>` +
+            "<p>Client ID береться з розділу <code>[vars]</code> файла <code>wrangler.toml</code>, після змін виконай <code>wrangler deploy</code>.</p>", 503);
+        const form = '<form method="post" action="/login"><p>Введи ключ <code>SETUP_KEY</code>:</p>' +
+          '<input name="key" type="password" autofocus style="font:inherit;padding:.4rem"> ' +
+          '<button style="font:inherit;padding:.4rem 1rem">Продовжити</button></form>';
+        let key = url.searchParams.get("key");
+        if (request.method === "POST") key = (await request.formData()).get("key");
+        if (key == null) return page(`<h2>Підключення Spotify</h2>${form}`);
+        if (String(key).trim() !== String(env.SETUP_KEY).trim())
+          return page(`<h2>Ключ не збігається</h2><p>Перевір, що вводиш саме те, що задавав командою <code>wrangler secret put SETUP_KEY</code>.</p>${form}`, 403);
         const state = crypto.randomUUID();
         await env.NP_KV.put(`state:${state}`, "1", { expirationTtl: 600 });
         const p = new URLSearchParams({
-          client_id: env.SPOTIFY_CLIENT_ID, response_type: "code", redirect_uri: `${url.origin}/callback`,
+          client_id: String(env.SPOTIFY_CLIENT_ID).trim(), response_type: "code", redirect_uri: `${url.origin}/callback`,
           scope: SCOPES, state, show_dialog: "true",
         });
         return Response.redirect(`${accBase(env)}/authorize?${p}`, 302);

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Панель керування — Now Playing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #121314; --card: #1b1d1f; --line: #2a2d30; --text: #eef0f1; --mute: #8d9499; --acc: #519384; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Poppins", "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  header h1 { font-size: 17px; font-weight: 600; margin: 0; }
+  #status { margin-left: auto; color: var(--mute); font-size: 13px; }
+  #status.ok { color: #7fd1a8; } #status.err { color: #ff8a80; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 24px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .preview { order: -1; } }
+  .controls { display: grid; gap: 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+  section h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+  .row { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 10px; }
+  .row > span:last-child { min-width: 44px; text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; }
+  .row.off { opacity: .4; pointer-events: none; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  select, input[type=text], input[type=password] { width: 100%; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; }
+  .seg { display: flex; background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--mute); padding: 8px 6px; border-radius: 7px; font: inherit; cursor: pointer; }
+  .seg button.on { background: var(--acc); color: #fff; }
+  .grid-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; aspect-ratio: 16 / 9; background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .grid-pos button { border: 1px dashed #333; background: transparent; color: var(--mute); border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+  .grid-pos button:nth-child(odd) { text-align: left; padding-left: 10px; } .grid-pos button:nth-child(even) { text-align: right; padding-right: 10px; }
+  .grid-pos button.on { border: 1px solid var(--acc); color: #fff; background: rgba(81, 147, 132, .18); }
+  .switch { display: flex; align-items: center; justify-content: space-between; }
+  .switch input { width: 40px; height: 22px; appearance: none; background: #333; border-radius: 11px; position: relative; cursor: pointer; transition: background .2s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch input:checked { background: var(--acc); } .switch input:checked::after { transform: translateX(18px); }
+  .preview { position: sticky; top: 80px; display: grid; gap: 12px; }
+  .stagewrap { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+  .stagewrap iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; background: transparent; }
+  .hint { color: var(--mute); font-size: 13px; }
+  .url { display: flex; gap: 8px; } .url input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  button.btn { background: #2a2d30; color: var(--text); border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button.btn:hover { background: #34383c; } button.btn.pri { background: var(--acc); color: #fff; }
+  #keybox { display: none; } #keybox.show { display: grid; }
+  code { background: #111; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Now Playing · панель керування</h1>
+  <span id="status">Завантаження…</span>
+</header>
+<main>
+  <div class="controls">
+    <section id="keybox">
+      <h2>Доступ</h2>
+      <div class="hint">Щоб зберігати налаштування, введи ключ <code>SETUP_KEY</code> (той самий, що для /login). Він запам'ятається в цьому браузері.</div>
+      <div class="url"><input id="key" type="password" placeholder="SETUP_KEY"><button class="btn pri" id="keysave">Зберегти</button></div>
+    </section>
+
+    <section>
+      <h2>Версія віджета</h2>
+      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button></div>
+    </section>
+
+    <section>
+      <h2>Розташування</h2>
+      <div class="grid-pos" data-key="pos">
+        <button data-v="tl">↖ Верх</button><button data-v="tr">Верх ↗</button>
+        <button data-v="ml">← Середина</button><button data-v="mr">Середина →</button>
+        <button data-v="bl">↙ Низ</button><button data-v="br">Низ ↘</button>
+      </div>
+      <div class="row"><label for="scale">Масштаб</label>
+        <select id="scale" data-key="scale">
+          <option value="1">1× (1080p)</option>
+          <option value="1.3333">1.33× (1440p)</option>
+          <option value="2">2× (4K)</option>
+          <option value="0.6667">0.67× (720p)</option>
+        </select><span></span></div>
+    </section>
+
+    <section>
+      <h2>Обкладинка та QR</h2>
+      <div class="row"><label>Обкладинка</label><input type="range" data-key="cover" min="4" max="60" step="1"><span data-out="cover"></span></div>
+      <label class="switch">Показувати QR-код<input type="checkbox" id="qron"></label>
+      <div class="row" data-dep="qron"><label>Тривалість QR</label><input type="range" data-key="_qr" min="2" max="30" step="1"><span data-out="_qr"></span></div>
+      <div class="row" data-dep="qron"><label>Розмір QR</label><input type="range" data-key="qrsize" min="28" max="60" step="1"><span data-out="qrsize"></span></div>
+      <div class="row" data-dep="qron"><label>Збільшення плитки</label><input type="range" data-key="qrzoom" min="1" max="3.5" step="0.1"><span data-out="qrzoom"></span></div>
+    </section>
+
+    <section>
+      <h2>Колір і світіння</h2>
+      <div class="row"><label>Колір з обкладинки</label>
+        <select data-key="color"><option value="avg">Середній</option><option value="dominant">Домінантний відтінок</option></select><span></span></div>
+      <label class="switch">Світіння кольором обкладинки<input type="checkbox" id="glowon"></label>
+      <div class="row" data-dep="glowon"><label>Яскравість</label><input type="range" data-key="_glow" min="0.1" max="1" step="0.05"><span data-out="_glow"></span></div>
+      <div class="row" data-dep="glowon"><label>Чорний шар</label><input type="range" data-key="shade" min="0" max="1" step="0.05"><span data-out="shade"></span></div>
+    </section>
+
+    <section>
+      <h2>Підкладка</h2>
+      <label class="switch">Темна підкладка-прямокутник<input type="checkbox" id="panelon"></label>
+      <div class="row" data-dep="panelon"><label>Непрозорість</label><input type="range" data-key="_panel" min="0.1" max="1" step="0.05"><span data-out="_panel"></span></div>
+      <div class="row" data-dep="panelon"><label>Заокруглення</label><input type="range" data-key="radius" min="0" max="50" step="1"><span data-out="radius"></span></div>
+    </section>
+
+    <section>
+      <h2>Текст</h2>
+      <div class="row"><label>Швидкість прокрутки</label><input type="range" data-key="speed" min="10" max="120" step="1"><span data-out="speed"></span></div>
+    </section>
+
+    <section>
+      <div class="url"><button class="btn" id="reset">Скинути до типових</button></div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <div class="stagewrap" id="stagewrap"><iframe id="frame" title="Попередній перегляд"></iframe></div>
+    <div class="seg" id="bgsel">
+      <button data-bg="game">Гра</button><button data-bg="#1a1a1a">Темний</button><button data-bg="#d9d9d9">Світлий</button><button data-bg="#00b140">Зелений</button>
+    </div>
+    <section>
+      <h2>Джерело в OBS</h2>
+      <div class="url"><input id="obsurl" type="text" readonly><button class="btn" id="copy">Копіювати</button></div>
+      <div class="hint" id="obshint"></div>
+      <div class="hint">Зміни зберігаються автоматично, і віджет в OBS підхоплює їх за кілька секунд, без перезавантаження.</div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const DEF = { ver: 1, pos: "bl", scale: 1, cover: 12, qr: 0, _qr: 6, qrsize: 52, qrzoom: 1, color: "avg",
+                glow: 1, _glow: 1, shade: 0, panel: 0, _panel: 0.6, radius: 22, speed: 38 };
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const fmt = { cover: (v) => v + " с", _qr: (v) => v + " с", qrsize: (v) => v + " px", qrzoom: (v) => (+v).toFixed(1) + "×",
+                _glow: (v) => Math.round(v * 100) + "%", shade: (v) => Math.round(v * 100) + "%", _panel: (v) => Math.round(v * 100) + "%",
+                radius: (v) => v + " px", speed: (v) => v + " px/с" };
+  let cfg = { ...DEF }, needsKey = false, bg = localStorage.getItem("np_bg") || "game";
+  const status = (t, cls = "") => { const s = $("#status"); s.textContent = t; s.className = cls; };
+
+  // що віджет отримує: перемикачі перетворюються на число (0 — вимкнено)
+  function widgetCfg() {
+    const c = {};
+    for (const k of Object.keys(DEF)) if (!k.startsWith("_")) c[k] = cfg[k];
+    c.qr = $("#qron").checked ? +cfg._qr : 0;
+    c.glow = $("#glowon").checked ? +cfg._glow : 0;
+    c.panel = $("#panelon").checked ? +cfg._panel : 0;
+    return c;
+  }
+
+  function render() {
+    for (const seg of $$("[data-key].seg, .grid-pos[data-key]"))
+      for (const b of seg.querySelectorAll("button")) b.classList.toggle("on", String(cfg[seg.dataset.key]) === b.dataset.v);
+    for (const el of $$("input[data-key], select[data-key]")) {
+      const v = String(cfg[el.dataset.key]);
+      if (el.tagName === "SELECT" && ![...el.options].some((o) => o.value === v)) el.add(new Option(v + "×", v));
+      el.value = v;
+    }
+    for (const o of $$("[data-out]")) o.textContent = (fmt[o.dataset.out] || String)(cfg[o.dataset.out]);
+    for (const r of $$("[data-dep]")) r.classList.toggle("off", !$("#" + r.dataset.dep).checked);
+    for (const b of $$("#bgsel button")) b.classList.toggle("on", b.dataset.bg === bg);
+    preview();
+  }
+
+  let pvTimer = 0;
+  function preview() {
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(() => {
+      const p = new URLSearchParams({ ...widgetCfg(), demo: "1" });
+      if (bg !== "game") p.set("bg", bg);
+      const src = "/?" + p;
+      const f = $("#frame");
+      if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
+      $("#stagewrap").style.background = bg === "game"
+        ? "linear-gradient(180deg, #8fb3d9 0%, #b9d0e6 38%, #3f6f9a 40%, #2f5c86 58%, #d9c48f 60%, #c9b27a 100%)" : bg;
+      const base = location.origin + "/";
+      $("#obsurl").value = base;
+      const full = cfg.pos !== "bl";
+      $("#obshint").innerHTML = full
+        ? "Розмір джерела: <b>на весь екран</b> (ширина й висота полотна, X=0, Y=0)."
+        : `Розмір джерела: <b>${Math.round(460 * cfg.scale)}×${Math.round(300 * cfg.scale)}</b>, у лівому нижньому куті. Або на весь екран — теж працює.`;
+    }, 120);
+  }
+
+  function fitFrame() { const w = $("#stagewrap").clientWidth; $("#frame").style.transform = `scale(${w / 1920})`; }
+  addEventListener("resize", fitFrame);
+
+  let saveTimer = 0;
+  function save() {
+    clearTimeout(saveTimer);
+    status("Є незбережені зміни…");
+    saveTimer = setTimeout(async () => {
+      try {
+        const r = await fetch("/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Setup-Key": localStorage.getItem("np_key") || "" },
+          body: JSON.stringify({ ...widgetCfg(), _qr: +cfg._qr, _glow: +cfg._glow, _panel: +cfg._panel }),
+        });
+        if (r.status === 401) { $("#keybox").classList.add("show"); status("Потрібен ключ, щоб зберегти", "err"); return; }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        status("Збережено ✓", "ok");
+      } catch (e) { status("Не вдалося зберегти: " + e.message, "err"); }
+    }, 500);
+  }
+
+  function set(k, v) { cfg[k] = v; render(); save(); }
+  for (const seg of $$("[data-key].seg, .grid-pos[data-key]"))
+    seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(seg.dataset.key, isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); });
+  for (const el of $$("input[data-key], select[data-key]"))
+    el.addEventListener("input", () => set(el.dataset.key, el.type === "range" || !isNaN(+el.value) ? +el.value : el.value));
+  for (const id of ["qron", "glowon", "panelon"]) $("#" + id).addEventListener("change", () => { render(); save(); });
+  $("#bgsel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { bg = b.dataset.bg; localStorage.setItem("np_bg", bg); render(); } });
+  $("#keysave").addEventListener("click", () => { localStorage.setItem("np_key", $("#key").value.trim()); $("#keybox").classList.remove("show"); save(); });
+  $("#reset").addEventListener("click", () => {
+    cfg = { ...DEF }; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
+  });
+  $("#copy").addEventListener("click", () => { navigator.clipboard.writeText($("#obsurl").value); status("Адресу скопійовано", "ok"); });
+
+  (async () => {
+    try {
+      const r = await fetch("/settings", { cache: "no-store" });
+      const d = await r.json();
+      const saved = d.cfg || {}, srv = d.srv || {};
+      needsKey = !!d.needsKey;
+      for (const k of Object.keys(DEF)) if (saved[k] !== undefined && saved[k] !== null) cfg[k] = saved[k];
+      // перемикачі: збережене значення панелі, інакше — стан із меню трея (локальна версія) або типовий
+      const pick = (k, fallbackOn) => (saved[k] !== undefined && saved[k] !== null ? +saved[k] > 0 : fallbackOn);
+      $("#qron").checked = pick("qr", srv.qr === true);
+      $("#glowon").checked = pick("glow", srv.glow !== false);
+      $("#panelon").checked = pick("panel", srv.panel === true);
+      if (+saved.qr > 0) cfg._qr = +saved.qr;
+      if (+saved.glow > 0) cfg._glow = +saved.glow;
+      if (+saved.panel > 0) cfg._panel = +saved.panel;
+      if (needsKey && !localStorage.getItem("np_key")) $("#keybox").classList.add("show");
+      status("Готово");
+    } catch (e) { status("Не вдалося завантажити налаштування", "err"); }
+    render(); fitFrame();
+  })();
+</script>
+</body>
+</html>
