@@ -452,13 +452,13 @@
       if (track.playing) pos += (performance.now() - syncedAt) / 1000;
       const f = Math.max(0, Math.min(1, pos / track.duration));
       if (ver === 2) {
-        // v2: прогрес від верхнього центру, решта контуру — темна доріжка; між ними проміжки G (≈9.5 px з 283)
-        const G = 3.35, p = f * (100 - 3 * G), rest = 100 - 3 * G - p;
+        // v2: прогрес від верхнього центру, решта контуру — темна доріжка; обидва проміжки між ними однакові (G)
+        const G = 3.35, p = f * (100 - 2 * G), rest = 100 - 2 * G - p;
         prog.setAttribute("stroke-dasharray", `${p} 200`);
-        prog.setAttribute("stroke-dashoffset", -G);
+        prog.setAttribute("stroke-dashoffset", -G / 2);
         prog.style.opacity = p < 0.4 ? 0 : 1;
         trackPath.setAttribute("stroke-dasharray", `${Math.max(0, rest)} 200`);
-        trackPath.setAttribute("stroke-dashoffset", -(2 * G + p));
+        trackPath.setAttribute("stroke-dashoffset", -(1.5 * G + p));
         trackPath.style.opacity = rest < 0.4 ? 0 : 1;
       } else {
         const p = f * 100;
