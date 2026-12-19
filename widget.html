@@ -128,6 +128,25 @@
   .v2 .artist { font-weight: 500; }
   .v2 .track { stroke-opacity: .25; stroke-linecap: round; }
 
+  /* ---- версія 2.1 (макет «player cover v2.1»): те саме кільце, але на суцільній затемненій картці 342×96 (колір картки — 23% акценту),
+     без світіння, виконавець кольору акценту. Усе зсувається на +10/−10 px: картка стоїть за 24 px від краю, плитка — у ній із відступом 10 */
+  .v21 .stage { display: none; }
+  .v21 .panel, .v21.nopanel .panel {
+    display: block; left: 24px; top: 20px; width: 342px; height: 96px;
+    background: color-mix(in srgb, var(--accent) 23%, #000);
+    backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  }
+  .v21 .pad { display: none; }
+  .v21 .badge { translate: 10px -10px; }
+  .v21 .txt { left: 126px; width: 216px; text-shadow: none; }
+  .v21 .title  { top: 41px; }
+  .v21 .artist { top: 73.2px; color: var(--accent); }
+  .v21 .track { stroke: color-mix(in srgb, var(--accent) 42%, #000); stroke-opacity: 1; }
+  .v21.right .lay { transform: translateX(70px); }
+  .v21.top .lay { top: 4px; }
+  .v21.mid .lay { transform: translateY(10px); }
+  .v21.mid.right .lay { transform: translate(70px, 10px); }
+
   /* ---- розташування (?pos=bl|br|tl|tr|ml|mr). Для будь-якого, крім bl, джерело в OBS — 1920×1080 на весь екран */
   .right #root { left: auto; right: 0; transform-origin: 100% 100%; }
   .right .lay  { transform: translateX(104px); }          /* правий край вмісту за 24 px від краю, як у макеті */
@@ -179,7 +198,7 @@
   /*
     Усі налаштування можна задати в панелі керування (/panel) — вони зберігаються на сервері й
     підхоплюються віджетом без перезавантаження. Параметр в URL переважає панель.
-      ?ver=2          версія вигляду: 1 — стара, 2 — новий макет «player cover v2»
+      ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2», 2.1 — «player cover v2.1» (затемнена картка)
       ?pos=bl         розташування: bl, br, tl, tr, ml, mr (низ/верх/середина + ліво/право).
                       Для всього, крім bl, джерело в OBS — 1920×1080 на весь екран
       ?scale=1.3333   масштаб (макет 1920×1080; для полотна 2560×1440 — 1.3333)
@@ -215,8 +234,10 @@
   // застосовує вигляд: URL → панель → перемикачі трея (srv) → типові значення
   function applyLook(srv = {}) {
     const d = document.documentElement, st = (k, v) => d.style.setProperty(k, v);
-    ver = String(opt("ver")) === "2" ? 2 : 1;
-    d.classList.toggle("v2", ver === 2);
+    const vs = String(opt("ver"));
+    ver = vs === "2.1" ? 2.1 : vs === "2" ? 2 : 1;
+    d.classList.toggle("v2", ver >= 2);
+    d.classList.toggle("v21", ver === 2.1);
     const pos = POS.includes(String(opt("pos"))) ? String(opt("pos")) : "bl";
     d.classList.toggle("right", pos[1] === "r");
     d.classList.toggle("top", pos[0] === "t");
@@ -451,7 +472,7 @@
       let pos = track.position;
       if (track.playing) pos += (performance.now() - syncedAt) / 1000;
       const f = Math.max(0, Math.min(1, pos / track.duration));
-      if (ver === 2) {
+      if (ver >= 2) {
         // v2: прогрес від верхнього центру, решта контуру — темна доріжка; обидва проміжки між ними однакові (G)
         const G = 3.35, p = f * (100 - 2 * G), rest = 100 - 2 * G - p;
         prog.setAttribute("stroke-dasharray", `${p} 200`);

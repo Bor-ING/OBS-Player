@@ -62,7 +62,8 @@
 
     <section>
       <h2>Версія віджета</h2>
-      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button></div>
+      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">v2</button><button data-v="2.1">v2.1 (затемнена)</button></div>
+      <div class="hint" id="verhint" style="display:none">У v2.1 картка завжди затемнена, а світіння й підкладка не діють. Працюють заокруглення, QR, колір, швидкість.</div>
     </section>
 
     <section>
@@ -160,6 +161,7 @@
     }
     for (const o of $$("[data-out]")) o.textContent = (fmt[o.dataset.out] || String)(cfg[o.dataset.out]);
     for (const r of $$("[data-dep]")) r.classList.toggle("off", !$("#" + r.dataset.dep).checked);
+    $("#verhint").style.display = +cfg.ver === 2.1 ? "block" : "none";
     for (const b of $$("#bgsel button")) b.classList.toggle("on", b.dataset.bg === bg);
     preview();
   }
