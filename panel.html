@@ -16,7 +16,7 @@
   #status { margin-left: auto; color: var(--mute); font-size: 13px; }
   #status.ok { color: #7fd1a8; } #status.err { color: #ff8a80; }
   main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 24px; align-items: start; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .preview { order: -1; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } .preview { order: -1; position: static; } header { position: static; } }
   .controls { display: grid; gap: 16px; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
   section h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
