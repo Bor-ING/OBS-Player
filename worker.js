@@ -25,7 +25,7 @@ let nowInflight = null;
 let cfgCache = { at: 0, value: null };       // налаштування з панелі (KV "cfg"), кеш у пам'яті на 10 с
 
 // дозволені ключі налаштувань і їхні типи (усе інше відкидаємо)
-const CFG_KEYS = { ver: "n", contrast: "n", pos: "s", scale: "n", cover: "n", qr: "n", _qr: "n", qrsize: "n", qrzoom: "n", color: "s",
+const CFG_KEYS = { ver: "n", contrast: "n", flow: "n", flowspeed: "n", pos: "s", scale: "n", cover: "n", qr: "n", _qr: "n", qrsize: "n", qrzoom: "n", color: "s",
                    glow: "n", _glow: "n", shade: "n", panel: "n", _panel: "n", radius: "n", speed: "n" };
 function cleanCfg(input) {
   const out = {};

@@ -139,6 +139,24 @@
     backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
   }
   .v21.noglow .panel { background: color-mix(in srgb, var(--accent) 23%, #000); }
+  /* плаваюче світіння (?flow=1): дві м'які плями кольору обкладинки повільно дрейфують по картці й переливаються */
+  @property --x1 { syntax: "<percentage>"; inherits: false; initial-value: 5%; }
+  @property --y1 { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
+  @property --x2 { syntax: "<percentage>"; inherits: false; initial-value: 90%; }
+  @property --y2 { syntax: "<percentage>"; inherits: false; initial-value: 80%; }
+  .v21.flow:not(.noglow) .panel {
+    background:
+      radial-gradient(ellipse 65% 140% at var(--x1) var(--y1), color-mix(in srgb, var(--accent) calc(20% * var(--glow)), transparent), transparent 72%),
+      radial-gradient(ellipse 55% 120% at var(--x2) var(--y2), color-mix(in srgb, var(--accent) calc(14% * var(--glow)), transparent), transparent 72%),
+      color-mix(in srgb, var(--accent) 23%, #000);
+    animation: fx1 calc(13s / var(--fs)) ease-in-out infinite alternate, fy1 calc(9s / var(--fs)) ease-in-out infinite alternate,
+               fx2 calc(17s / var(--fs)) ease-in-out infinite alternate, fy2 calc(11s / var(--fs)) ease-in-out infinite alternate;
+  }
+  @keyframes fx1 { from { --x1: 0%; }  to { --x1: 70%; } }
+  @keyframes fy1 { from { --y1: 10%; } to { --y1: 95%; } }
+  @keyframes fx2 { from { --x2: 100%; } to { --x2: 25%; } }
+  @keyframes fy2 { from { --y2: 90%; } to { --y2: 5%; } }
+  @media (prefers-reduced-motion: reduce) { .v21.flow .panel { animation: none; } }
   .v21 .pad { display: none; }
   .v21 .badge { translate: 2px -2px; }
   .v21 .txt { left: 118px; width: 216px; text-shadow: none; }
@@ -203,6 +221,7 @@
     підхоплюються віджетом без перезавантаження. Параметр в URL переважає панель.
       ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2»
       ?contrast=1     лише для v2: контрастна версія на затемненій картці (макет «player cover v2.1»)
+      ?flow=1         лише для контрастної: світіння плаває по картці й переливається; ?flowspeed=1 — швидкість (0.2–4)
       ?pos=bl         розташування: bl, br, tl, tr, ml, mr (низ/верх/середина + ліво/право).
                       Для всього, крім bl, джерело в OBS — 1920×1080 на весь екран
       ?scale=1.3333   масштаб (макет 1920×1080; для полотна 2560×1440 — 1.3333)
@@ -221,7 +240,7 @@
       ?demo=1         показувати приклад треку, коли нічого не грає (для попереднього перегляду)
   */
   const q = new URLSearchParams(location.search);
-  const DEF = { ver: 1, contrast: 0, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
+  const DEF = { ver: 1, contrast: 0, flow: 0, flowspeed: 1, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
                 shade: 0, glow: null, panel: null, radius: 22, speed: 38 };
   const POS = ["bl", "br", "tl", "tr", "ml", "mr"];
   let cfg = {};                                          // налаштування з панелі керування (приходять у /now → cfg)
@@ -243,6 +262,8 @@
     const contrast = ver === 2 && (vs === "2.1" || ["1", "true"].includes(String(opt("contrast"))));
     d.classList.toggle("v2", ver === 2);
     d.classList.toggle("v21", contrast);
+    d.classList.toggle("flow", contrast && ["1", "true"].includes(String(opt("flow"))));
+    st("--fs", clamp(num("flowspeed") || 1, 0.2, 4));
     const pos = POS.includes(String(opt("pos"))) ? String(opt("pos")) : "bl";
     d.classList.toggle("right", pos[1] === "r");
     d.classList.toggle("top", pos[0] === "t");
