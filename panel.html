@@ -39,6 +39,14 @@
   .preview { position: sticky; top: 80px; }
   section { background: var(--carbon); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--graphite); padding: 20px; display: grid; gap: 14px; }
   section h2 { margin: 0 0 2px; font-size: 15px; line-height: 1.4; font-weight: 510; letter-spacing: -.011em; color: var(--paper); }
+  /* згортання блоків: увесь заголовок клікабельний, праворуч − (розгорнуто) або + (згорнуто) */
+  h2 button { display: flex; align-items: center; justify-content: space-between; width: calc(100% + 16px); margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: var(--r-ctl);
+              background: transparent; color: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
+  h2 button:hover { background: rgba(255, 255, 255, .04); }
+  h2 button::after { content: ""; flex: none; width: 12px; height: 12px; background: linear-gradient(var(--fog), var(--fog)) center / 12px 1.5px no-repeat; }
+  h2 button:hover::after { filter: brightness(1.5); }
+  .fold h2 { margin: 0; } .fold > :not(h2) { display: none; }
+  .fold h2 button::after { background: linear-gradient(var(--fog), var(--fog)) center / 12px 1.5px no-repeat, linear-gradient(var(--fog), var(--fog)) center / 1.5px 12px no-repeat; }
   .hint { color: var(--fog); font-size: 13px; line-height: 1.5; }
   .hint b { color: var(--mist); font-weight: 510; }
   code { font: 12px/1.4 var(--mono); color: var(--mist); background: rgba(255, 255, 255, .05); padding: 1px 6px; border-radius: 4px; }
@@ -136,8 +144,8 @@
       <div class="hint" id="verhint" style="display:none">Картка завжди затемнена, тому «Темна підкладка» не діє. «Світіння» тут — м'який відблиск кольору обкладинки зліва всередині картки.</div>
     </section>
 
-    <section>
-      <h2>Розташування</h2>
+    <section data-fold="pos">
+      <h2><button type="button" aria-expanded="true">Розташування</button></h2>
       <div class="grid-pos" data-key="pos">
         <button data-v="tl"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Вгорі ліворуч</button>
         <button data-v="tr"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Вгорі праворуч</button>
@@ -155,8 +163,8 @@
         </select></div>
     </section>
 
-    <section>
-      <h2>Обкладинка та QR</h2>
+    <section data-fold="cover">
+      <h2><button type="button" aria-expanded="true">Обкладинка та QR</button></h2>
       <div class="row"><label for="r-cover">Обкладинка</label><input id="r-cover" type="range" data-key="cover" min="4" max="60" step="1"><span data-out="cover"></span></div>
       <label class="switch">Показувати QR-код<input type="checkbox" id="qron"></label>
       <div class="row" data-dep="qron"><label for="r-qr">Тривалість QR</label><input id="r-qr" type="range" data-key="_qr" min="2" max="30" step="1"><span data-out="_qr"></span></div>
@@ -164,8 +172,8 @@
       <div class="row" data-dep="qron"><label for="r-qrzoom">Збільшення плитки</label><input id="r-qrzoom" type="range" data-key="qrzoom" min="1" max="3.5" step="0.1"><span data-out="qrzoom"></span></div>
     </section>
 
-    <section>
-      <h2>Колір і світіння</h2>
+    <section data-fold="color">
+      <h2><button type="button" aria-expanded="true">Колір і світіння</button></h2>
       <div class="row sel"><label for="color">Колір з обкладинки</label>
         <select id="color" data-key="color"><option value="avg">Середній</option><option value="dominant">Домінантний відтінок</option></select></div>
       <label class="switch">Світіння кольором обкладинки<input type="checkbox" id="glowon"></label>
@@ -173,15 +181,15 @@
       <div class="row" data-dep="glowon"><label for="r-shade">Чорний шар</label><input id="r-shade" type="range" data-key="shade" min="0" max="1" step="0.05"><span data-out="shade"></span></div>
     </section>
 
-    <section>
-      <h2>Підкладка</h2>
+    <section data-fold="panel">
+      <h2><button type="button" aria-expanded="true">Підкладка</button></h2>
       <label class="switch">Темна підкладка-прямокутник<input type="checkbox" id="panelon"></label>
       <div class="row" data-dep="panelon"><label for="r-panel">Непрозорість</label><input id="r-panel" type="range" data-key="_panel" min="0.1" max="1" step="0.05"><span data-out="_panel"></span></div>
       <div class="row" data-dep="panelon"><label for="r-radius">Заокруглення</label><input id="r-radius" type="range" data-key="radius" min="0" max="50" step="1"><span data-out="radius"></span></div>
     </section>
 
-    <section>
-      <h2>Текст</h2>
+    <section data-fold="text">
+      <h2><button type="button" aria-expanded="true">Текст</button></h2>
       <div class="row"><label for="r-speed">Прокрутка назви</label><input id="r-speed" type="range" data-key="speed" min="10" max="120" step="1"><span data-out="speed"></span></div>
     </section>
 
@@ -193,8 +201,8 @@
     <div class="seg" id="bgsel" role="group" aria-label="Фон перегляду">
       <button data-bg="game">Гра</button><button data-bg="#1a1a1a">Темний</button><button data-bg="#d9d9d9">Світлий</button><button data-bg="#00b140">Зелений</button>
     </div>
-    <section>
-      <h2>Джерело в OBS</h2>
+    <section data-fold="obs">
+      <h2><button type="button" aria-expanded="true">Джерело в OBS</button></h2>
       <div class="url"><input id="obsurl" type="text" readonly aria-label="Адреса джерела"><button class="btn pri" id="copy">Копіювати</button></div>
       <div class="hint" id="obshint"></div>
       <div class="hint">Зміни зберігаються автоматично, і віджет в OBS підхоплює їх за кілька секунд, без перезавантаження.</div>
@@ -297,6 +305,15 @@
     cfg = { ...DEF }; $("#contraston").checked = false; $("#flowon").checked = false; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
   });
   $("#copy").addEventListener("click", () => { navigator.clipboard.writeText($("#obsurl").value); status("Адресу скопійовано", "ok"); });
+
+  // згорнуті блоки запам'ятовуються в цьому браузері
+  const folded = new Set((localStorage.getItem("np_fold") || "").split(",").filter(Boolean));
+  for (const sec of $$("[data-fold]")) {
+    const btn = sec.querySelector("h2 button"), id = sec.dataset.fold;
+    const show = () => { sec.classList.toggle("fold", folded.has(id)); btn.setAttribute("aria-expanded", !folded.has(id)); };
+    btn.addEventListener("click", () => { folded.has(id) ? folded.delete(id) : folded.add(id); localStorage.setItem("np_fold", [...folded].join(",")); show(); });
+    show();
+  }
 
   (async () => {
     try {
