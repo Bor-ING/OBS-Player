@@ -6,67 +6,132 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #121314; --card: #1b1d1f; --line: #2a2d30; --text: #eef0f1; --mute: #8d9499; --acc: #519384; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Poppins", "Segoe UI", system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
-  header h1 { font-size: 17px; font-weight: 600; margin: 0; }
-  #status { margin-left: auto; color: var(--mute); font-size: 13px; }
-  #status.ok { color: #7fd1a8; } #status.err { color: #ff8a80; }
-  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 24px; align-items: start; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } .preview { order: -1; position: static; } header { position: static; } }
-  .controls { display: grid; gap: 16px; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
-  section h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
-  .row { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 10px; }
-  .row > span:last-child { min-width: 44px; text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; }
-  .row.off { opacity: .4; pointer-events: none; }
-  input[type=range] { width: 100%; accent-color: var(--acc); }
-  select, input[type=text], input[type=password] { width: 100%; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; }
-  .seg { display: flex; background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
-  .seg button { flex: 1; border: 0; background: transparent; color: var(--mute); padding: 8px 6px; border-radius: 7px; font: inherit; cursor: pointer; }
-  .seg button.on { background: var(--acc); color: #fff; }
-  .grid-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; aspect-ratio: 16 / 9; background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
-  .grid-pos button { border: 1px dashed #333; background: transparent; color: var(--mute); border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
-  .grid-pos button:nth-child(odd) { text-align: left; padding-left: 10px; } .grid-pos button:nth-child(even) { text-align: right; padding-right: 10px; }
-  .grid-pos button.on { border: 1px solid var(--acc); color: #fff; background: rgba(81, 147, 132, .18); }
-  .switch { display: flex; align-items: center; justify-content: space-between; }
-  .switch input { width: 40px; height: 22px; appearance: none; background: #333; border-radius: 11px; position: relative; cursor: pointer; transition: background .2s; }
-  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
-  .switch input:checked { background: var(--acc); } .switch input:checked::after { transform: translateX(18px); }
-  .preview { position: sticky; top: 80px; display: grid; gap: 12px; }
-  .stagewrap { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
-  .stagewrap iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; background: transparent; }
-  .hint { color: var(--mute); font-size: 13px; }
-  .url { display: flex; gap: 8px; } .url input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-  button.btn { background: #2a2d30; color: var(--text); border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
-  button.btn:hover { background: #34383c; } button.btn.pri { background: var(--acc); color: #fff; }
+  /* стиль за DESIGN.md (Linear): майже чорні поверхні, тонкі рамки, один лаймовий акцент.
+     Лаймовий — лише головна дія (копіювати адресу) і позначка активного розташування */
+  :root {
+    color-scheme: dark;
+    --void: #08090a; --carbon: #0f1011; --obsidian: #161718; --graphite: #23252a; --smoke: #383b3f;
+    --ash: #62666d; --fog: #8a8f98; --mist: #d0d6e0; --bone: #e5e5e6; --paper: #fff; --lime: #e4f222;
+    --green: #27a644; --red: #eb5757;
+    --r-card: 6px; --r-ctl: 4px;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--void); color: var(--mist); font: 400 14px/1.5 "Inter", "Segoe UI", system-ui, sans-serif;
+         letter-spacing: -.01em; font-feature-settings: "cv01", "ss03", "zero"; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; letter-spacing: inherit; font-feature-settings: inherit; }
+  :focus-visible { outline: 2px solid var(--mist); outline-offset: 2px; }
+
+  header { position: sticky; top: 0; z-index: 2; background: var(--void); border-bottom: 1px solid var(--graphite); }
+  .bar { max-width: 1248px; height: 56px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 10px; }
+  .bar svg { flex: none; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 510; color: var(--paper); white-space: nowrap; }
+  header h1 span { color: var(--fog); font-weight: 400; margin-left: 8px; }
+  #status { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 9999px;
+            background: rgba(255, 255, 255, .05); font-size: 13px; line-height: 1.4; }
+  #status::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--fog); }
+  #status.ok::before { background: var(--green); } #status.err::before { background: var(--red); }
+
+  main { max-width: 1248px; margin: 0 auto; padding: 24px 24px 64px; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .controls, .preview { display: grid; gap: 12px; }
+  .preview { position: sticky; top: 80px; }
+  section { background: var(--carbon); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--graphite); padding: 20px; display: grid; gap: 14px; }
+  section h2 { margin: 0 0 2px; font-size: 15px; line-height: 1.4; font-weight: 510; letter-spacing: -.011em; color: var(--paper); }
+  .hint { color: var(--fog); font-size: 13px; line-height: 1.5; }
+  .hint b { color: var(--mist); font-weight: 510; }
+  code { font: 12px/1.4 var(--mono); color: var(--mist); background: rgba(255, 255, 255, .05); padding: 1px 6px; border-radius: 4px; }
+
+  .row { display: grid; grid-template-columns: 138px minmax(0, 1fr) 54px; align-items: center; gap: 12px; min-height: 24px; }
+  .row.sel { grid-template-columns: 138px minmax(0, 1fr); }
+  .row > [data-out] { text-align: right; color: var(--fog); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row, .switch { transition: opacity .15s; }
+  .row.off { opacity: .35; pointer-events: none; }
+
+  /* повзунок: заповнена частина задається змінною --p */
+  input[type=range] { --p: 0%; appearance: none; -webkit-appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; border-radius: var(--r-ctl); }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--mist) var(--p), var(--graphite) var(--p)); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--graphite); }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--mist); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 3px var(--carbon); }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 3px var(--carbon); }
+
+  select, input[type=text], input[type=password] { width: 100%; height: 36px; background: rgba(255, 255, 255, .02); color: var(--mist); border: 1px solid rgba(255, 255, 255, .08); border-radius: var(--r-ctl); padding: 0 12px; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer;
+           background: rgba(255, 255, 255, .02) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238a8f98' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") right 11px center no-repeat; }
+  select option { background: var(--obsidian); }
+  select:hover, input[type=text]:hover, input[type=password]:hover { border-color: var(--smoke); }
+  select:focus, input[type=text]:focus, input[type=password]:focus { outline: 0; border-color: var(--mist); }
+  ::placeholder { color: var(--fog); }
+
+  .seg { display: flex; gap: 2px; padding: 3px; background: var(--void); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--graphite); }
+  .seg button { flex: 1; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--fog); font-size: 13px; cursor: pointer; }
+  .seg button:hover { color: var(--mist); }
+  .seg button.on { background: var(--graphite); color: var(--paper); font-weight: 510; }
+
+  /* мініекран 16:9: у кожній комірці — зменшений віджет у своєму куті */
+  .grid-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; aspect-ratio: 16 / 9; padding: 6px; background: var(--void); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--graphite); }
+  .grid-pos button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--fog); font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer; }
+  .grid-pos button:nth-child(even) { flex-direction: row-reverse; text-align: right; }
+  .grid-pos button:nth-child(-n+2) { align-items: flex-start; } .grid-pos button:nth-child(n+5) { align-items: flex-end; }
+  .grid-pos button:hover { background: rgba(255, 255, 255, .03); color: var(--mist); }
+  .grid-pos button.on { background: var(--obsidian); box-shadow: inset 0 0 0 1px var(--smoke); color: var(--paper); }
+  .grid-pos svg { flex: none; fill: var(--smoke); } .grid-pos button:hover svg { fill: var(--ash); } .grid-pos button.on svg { fill: var(--lime); }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 24px; cursor: pointer; }
+  .switch input { flex: none; appearance: none; -webkit-appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 9999px; background: var(--smoke); position: relative; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--fog); transition: transform .15s, background .15s; }
+  .switch input:checked { background: var(--bone); } .switch input:checked::after { transform: translateX(14px); background: var(--void); }
+
+  button.btn { height: 36px; padding: 0 14px; border: 1px solid var(--graphite); border-radius: var(--r-ctl); background: transparent; color: var(--mist); font-size: 13px; white-space: nowrap; cursor: pointer; }
+  button.btn:hover { background: rgba(255, 255, 255, .04); border-color: var(--smoke); }
+  button.btn.light { background: var(--bone); border-color: var(--bone); color: var(--void); font-weight: 510; }
+  button.btn.light:hover { background: var(--paper); }
+  button.btn.pri { background: var(--lime); border-color: var(--lime); color: var(--void); font-size: 14px; font-weight: 510; }
+  button.btn.pri:hover { background: #edf84f; border-color: #edf84f; }
+  #reset { justify-self: start; }
+
+  .stagewrap { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-card); overflow: hidden; }
+  .stagewrap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); pointer-events: none; }
+  .stagewrap iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; background: transparent; color-scheme: light; }
+  .url { display: flex; gap: 8px; } .url input { flex: 1; } .url input[readonly] { font: 13px var(--mono); }
   #keybox { display: none; } #keybox.show { display: grid; }
-  code { background: #111; padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 900px) {
+    header { position: static; } .bar { padding: 0 16px; }
+    main { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 48px; }
+    .preview { order: -1; position: static; }
+  }
+  @media (max-width: 480px) {
+    header h1 span { display: none; }
+    .row { grid-template-columns: 116px minmax(0, 1fr) 54px; gap: 8px; } .row.sel { grid-template-columns: 116px minmax(0, 1fr); }
+    select, input[type=text], input[type=password] { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Now Playing · панель керування</h1>
-  <span id="status">Завантаження…</span>
-</header>
+<header><div class="bar">
+  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M6.5 8v4M10 5.5v9M13.5 7.5v5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <h1>Now Playing<span>Панель керування</span></h1>
+  <span id="status" role="status">Завантаження…</span>
+</div></header>
 <main>
   <div class="controls">
     <section id="keybox">
       <h2>Доступ</h2>
       <div class="hint">Щоб зберігати налаштування, введи ключ <code>SETUP_KEY</code> (той самий, що для /login). Він запам'ятається в цьому браузері.</div>
-      <div class="url"><input id="key" type="password" placeholder="SETUP_KEY"><button class="btn pri" id="keysave">Зберегти</button></div>
+      <div class="url"><input id="key" type="password" placeholder="SETUP_KEY" aria-label="SETUP_KEY"><button class="btn light" id="keysave">Зберегти</button></div>
     </section>
 
     <section>
       <h2>Версія віджета</h2>
       <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button></div>
       <label class="switch" id="contrastrow">Контрастна версія (затемнена картка)<input type="checkbox" id="contraston"></label>
-      <div id="flowbox" style="display:none;gap:12px">
+      <div id="flowbox" style="display:none;gap:14px">
         <label class="switch">Плаваюче світіння (переливається)<input type="checkbox" id="flowon"></label>
-        <div class="row" data-dep="flowon"><label>Швидкість</label><input type="range" data-key="flowspeed" min="0.3" max="3" step="0.1"><span data-out="flowspeed"></span></div>
+        <div class="row" data-dep="flowon"><label for="r-flowspeed">Швидкість</label><input id="r-flowspeed" type="range" data-key="flowspeed" min="0.3" max="3" step="0.1"><span data-out="flowspeed"></span></div>
       </div>
       <div class="hint" id="verhint" style="display:none">Картка завжди затемнена, тому «Темна підкладка» не діє. «Світіння» тут — м'який відблиск кольору обкладинки зліва всередині картки.</div>
     </section>
@@ -74,62 +139,63 @@
     <section>
       <h2>Розташування</h2>
       <div class="grid-pos" data-key="pos">
-        <button data-v="tl">↖ Верх</button><button data-v="tr">Верх ↗</button>
-        <button data-v="ml">← Середина</button><button data-v="mr">Середина →</button>
-        <button data-v="bl">↙ Низ</button><button data-v="br">Низ ↘</button>
+        <button data-v="tl"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Вгорі ліворуч</button>
+        <button data-v="tr"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Вгорі праворуч</button>
+        <button data-v="ml"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Посередині ліворуч</button>
+        <button data-v="mr"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Посередині праворуч</button>
+        <button data-v="bl"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Внизу ліворуч</button>
+        <button data-v="br"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="14" height="14" rx="3"/><rect x="18" y="2.5" width="16" height="3" rx="1.5"/><rect x="18" y="8.5" width="10" height="3" rx="1.5"/></svg>Внизу праворуч</button>
       </div>
-      <div class="row"><label for="scale">Масштаб</label>
+      <div class="row sel"><label for="scale">Масштаб</label>
         <select id="scale" data-key="scale">
           <option value="1">1× (1080p)</option>
           <option value="1.3333">1.33× (1440p)</option>
           <option value="2">2× (4K)</option>
           <option value="0.6667">0.67× (720p)</option>
-        </select><span></span></div>
+        </select></div>
     </section>
 
     <section>
       <h2>Обкладинка та QR</h2>
-      <div class="row"><label>Обкладинка</label><input type="range" data-key="cover" min="4" max="60" step="1"><span data-out="cover"></span></div>
+      <div class="row"><label for="r-cover">Обкладинка</label><input id="r-cover" type="range" data-key="cover" min="4" max="60" step="1"><span data-out="cover"></span></div>
       <label class="switch">Показувати QR-код<input type="checkbox" id="qron"></label>
-      <div class="row" data-dep="qron"><label>Тривалість QR</label><input type="range" data-key="_qr" min="2" max="30" step="1"><span data-out="_qr"></span></div>
-      <div class="row" data-dep="qron"><label>Розмір QR</label><input type="range" data-key="qrsize" min="28" max="60" step="1"><span data-out="qrsize"></span></div>
-      <div class="row" data-dep="qron"><label>Збільшення плитки</label><input type="range" data-key="qrzoom" min="1" max="3.5" step="0.1"><span data-out="qrzoom"></span></div>
+      <div class="row" data-dep="qron"><label for="r-qr">Тривалість QR</label><input id="r-qr" type="range" data-key="_qr" min="2" max="30" step="1"><span data-out="_qr"></span></div>
+      <div class="row" data-dep="qron"><label for="r-qrsize">Розмір QR</label><input id="r-qrsize" type="range" data-key="qrsize" min="28" max="60" step="1"><span data-out="qrsize"></span></div>
+      <div class="row" data-dep="qron"><label for="r-qrzoom">Збільшення плитки</label><input id="r-qrzoom" type="range" data-key="qrzoom" min="1" max="3.5" step="0.1"><span data-out="qrzoom"></span></div>
     </section>
 
     <section>
       <h2>Колір і світіння</h2>
-      <div class="row"><label>Колір з обкладинки</label>
-        <select data-key="color"><option value="avg">Середній</option><option value="dominant">Домінантний відтінок</option></select><span></span></div>
+      <div class="row sel"><label for="color">Колір з обкладинки</label>
+        <select id="color" data-key="color"><option value="avg">Середній</option><option value="dominant">Домінантний відтінок</option></select></div>
       <label class="switch">Світіння кольором обкладинки<input type="checkbox" id="glowon"></label>
-      <div class="row" data-dep="glowon"><label>Яскравість</label><input type="range" data-key="_glow" min="0.1" max="1" step="0.05"><span data-out="_glow"></span></div>
-      <div class="row" data-dep="glowon"><label>Чорний шар</label><input type="range" data-key="shade" min="0" max="1" step="0.05"><span data-out="shade"></span></div>
+      <div class="row" data-dep="glowon"><label for="r-glow">Яскравість</label><input id="r-glow" type="range" data-key="_glow" min="0.1" max="1" step="0.05"><span data-out="_glow"></span></div>
+      <div class="row" data-dep="glowon"><label for="r-shade">Чорний шар</label><input id="r-shade" type="range" data-key="shade" min="0" max="1" step="0.05"><span data-out="shade"></span></div>
     </section>
 
     <section>
       <h2>Підкладка</h2>
       <label class="switch">Темна підкладка-прямокутник<input type="checkbox" id="panelon"></label>
-      <div class="row" data-dep="panelon"><label>Непрозорість</label><input type="range" data-key="_panel" min="0.1" max="1" step="0.05"><span data-out="_panel"></span></div>
-      <div class="row" data-dep="panelon"><label>Заокруглення</label><input type="range" data-key="radius" min="0" max="50" step="1"><span data-out="radius"></span></div>
+      <div class="row" data-dep="panelon"><label for="r-panel">Непрозорість</label><input id="r-panel" type="range" data-key="_panel" min="0.1" max="1" step="0.05"><span data-out="_panel"></span></div>
+      <div class="row" data-dep="panelon"><label for="r-radius">Заокруглення</label><input id="r-radius" type="range" data-key="radius" min="0" max="50" step="1"><span data-out="radius"></span></div>
     </section>
 
     <section>
       <h2>Текст</h2>
-      <div class="row"><label>Швидкість прокрутки</label><input type="range" data-key="speed" min="10" max="120" step="1"><span data-out="speed"></span></div>
+      <div class="row"><label for="r-speed">Прокрутка назви</label><input id="r-speed" type="range" data-key="speed" min="10" max="120" step="1"><span data-out="speed"></span></div>
     </section>
 
-    <section>
-      <div class="url"><button class="btn" id="reset">Скинути до типових</button></div>
-    </section>
+    <button class="btn" id="reset">Скинути до типових</button>
   </div>
 
   <div class="preview">
     <div class="stagewrap" id="stagewrap"><iframe id="frame" title="Попередній перегляд"></iframe></div>
-    <div class="seg" id="bgsel">
+    <div class="seg" id="bgsel" role="group" aria-label="Фон перегляду">
       <button data-bg="game">Гра</button><button data-bg="#1a1a1a">Темний</button><button data-bg="#d9d9d9">Світлий</button><button data-bg="#00b140">Зелений</button>
     </div>
     <section>
       <h2>Джерело в OBS</h2>
-      <div class="url"><input id="obsurl" type="text" readonly><button class="btn" id="copy">Копіювати</button></div>
+      <div class="url"><input id="obsurl" type="text" readonly aria-label="Адреса джерела"><button class="btn pri" id="copy">Копіювати</button></div>
       <div class="hint" id="obshint"></div>
       <div class="hint">Зміни зберігаються автоматично, і віджет в OBS підхоплює їх за кілька секунд, без перезавантаження.</div>
     </section>
@@ -165,6 +231,7 @@
       const v = String(cfg[el.dataset.key]);
       if (el.tagName === "SELECT" && ![...el.options].some((o) => o.value === v)) el.add(new Option(v + "×", v));
       el.value = v;
+      if (el.type === "range") el.style.setProperty("--p", (el.value - el.min) / (el.max - el.min) * 100 + "%");
     }
     for (const o of $$("[data-out]")) o.textContent = (fmt[o.dataset.out] || String)(cfg[o.dataset.out]);
     for (const r of $$("[data-dep]")) r.classList.toggle("off", !$("#" + r.dataset.dep).checked);
@@ -173,6 +240,7 @@
     $("#flowbox").style.display = v2 && $("#contraston").checked ? "grid" : "none";
     $("#verhint").style.display = v2 && $("#contraston").checked ? "block" : "none";
     for (const b of $$("#bgsel button")) b.classList.toggle("on", b.dataset.bg === bg);
+    for (const b of $$(".seg button, .grid-pos button")) b.setAttribute("aria-pressed", b.classList.contains("on"));
     preview();
   }
 
