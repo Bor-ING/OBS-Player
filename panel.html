@@ -306,12 +306,12 @@
   });
   $("#copy").addEventListener("click", () => { navigator.clipboard.writeText($("#obsurl").value); status("Адресу скопійовано", "ok"); });
 
-  // згорнуті блоки запам'ятовуються в цьому браузері
-  const folded = new Set((localStorage.getItem("np_fold") || "").split(",").filter(Boolean));
+  // блоки типово згорнуті; розгорнуті запам'ятовуються в цьому браузері
+  const opened = new Set((localStorage.getItem("np_open") || "").split(",").filter(Boolean));
   for (const sec of $$("[data-fold]")) {
     const btn = sec.querySelector("h2 button"), id = sec.dataset.fold;
-    const show = () => { sec.classList.toggle("fold", folded.has(id)); btn.setAttribute("aria-expanded", !folded.has(id)); };
-    btn.addEventListener("click", () => { folded.has(id) ? folded.delete(id) : folded.add(id); localStorage.setItem("np_fold", [...folded].join(",")); show(); });
+    const show = () => { sec.classList.toggle("fold", !opened.has(id)); btn.setAttribute("aria-expanded", opened.has(id)); };
+    btn.addEventListener("click", () => { opened.has(id) ? opened.delete(id) : opened.add(id); localStorage.setItem("np_open", [...opened].join(",")); show(); });
     show();
   }
 
