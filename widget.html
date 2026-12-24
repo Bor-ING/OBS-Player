@@ -223,14 +223,14 @@
   .v3 .face.qr { background: #c6d5a6; }
   .v3 .face.qr svg { left: calc((67px - var(--qr)) / 2); top: calc((67px - var(--qr)) / 2); }
 
-  /* «чорнило» LCD: темно-зелене із зерном, як у макеті */
-  .v3 .txt span span, .v3 .osd { color: transparent; background: var(--grain) 0 0 / 64px 64px, #253025; -webkit-background-clip: text; background-clip: text; }
+  /* «чорнило» LCD: темно-зелене, як у макеті */
+  .v3 .txt, .v3 .osd { color: #253025; }
   .v3 .txt { left: 132px; width: 289px; font-family: "Press Start 2P", "Courier New", monospace; font-weight: 400; text-shadow: none; }
   .v3 .title  { top: 85px;  font-size: 16px; line-height: 18px; }
   .v3 .artist { top: 109px; font-size: 12px; line-height: 14px; }
   .v3 .osd { display: block; position: absolute; right: 61px; top: 133px; font: 8px/9px "Press Start 2P", monospace; white-space: nowrap; }
   .v3 .bar { display: block; position: absolute; left: 132px; top: 133px; width: 172px; height: 9px; border: 1px solid #253025; }
-  .bar i { display: block; height: 100%; width: 0; background: var(--grain) 0 0 / 64px 64px, #253025; }
+  .bar i { display: block; height: 100%; width: 0; background: #253025; }
   .v3 .osd, .v3 .bar, .v3 .bar i { transition: opacity .3s; } .v3 .swap .osd, .v3 .swap .bar i { opacity: 0; }
 
   /* ?qrzoom>1: плитка з QR росте поверх плеєра й не виходить за межі джерела */
@@ -310,15 +310,6 @@
   const coverSeconds = () => Math.max(2, num("cover") || 12);
   if (q.get("bg")) document.documentElement.style.background = q.get("bg");
 
-  // зерно LCD для ретро-версії малюється один раз: приблизно половина точок на 50% темніша
-  let grainReady = false;
-  function makeGrain() {
-    grainReady = true;
-    const c = document.createElement("canvas"), W = c.width = c.height = 128, x = c.getContext("2d"), im = x.createImageData(W, W);
-    for (let i = 3; i < im.data.length; i += 4) im.data[i] = Math.random() < .5 ? 128 : 0;
-    x.putImageData(im, 0, 0);
-    document.documentElement.style.setProperty("--grain", `url(${c.toDataURL()})`);
-  }
   const clock = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 
   // застосовує вигляд: URL → панель → перемикачі трея (srv) → типові значення
@@ -328,7 +319,7 @@
     ver = vs === "3" ? 3 : vs === "2.1" || vs === "2" ? 2 : 1;                       // 2.1 — старе позначення «v2 + контрастна»
     const contrast = ver === 2 && (vs === "2.1" || ["1", "true"].includes(String(opt("contrast"))));
     d.classList.toggle("v2", ver === 2);
-    if (d.classList.toggle("v3", ver === 3) && !grainReady) makeGrain();
+    d.classList.toggle("v3", ver === 3);
     if (ver !== was) { fit($("title")); fit($("artist")); }          // ширина й шрифт тексту у версій різні
     d.classList.toggle("v21", contrast);
     d.classList.toggle("flow", contrast && ["1", "true"].includes(String(opt("flow"))));
