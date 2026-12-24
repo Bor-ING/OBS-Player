@@ -130,7 +130,7 @@ def save_settings():
 
 # Налаштування з панелі керування (http://127.0.0.1:8765/panel): версія віджета, розташування, усі параметри
 CFG_FILE = HERE / "widget_settings.json"
-CFG_KEYS = {"ver": "n", "contrast": "n", "flow": "n", "flowspeed": "n", "vhs": "n", "pos": "s", "scale": "n", "cover": "n", "qr": "n", "_qr": "n", "qrsize": "n", "qrzoom": "n",
+CFG_KEYS = {"ver": "n", "contrast": "n", "flow": "n", "flowspeed": "n", "pos": "s", "scale": "n", "cover": "n", "qr": "n", "_qr": "n", "qrsize": "n", "qrzoom": "n",
             "color": "s", "glow": "n", "_glow": "n", "shade": "n", "panel": "n", "_panel": "n", "radius": "n", "speed": "n"}
 CFG_DEFAULT_ON = {"qr": 6, "glow": 1, "panel": 0.6}         # значення, коли перемикач у треї вмикає параметр
 
