@@ -87,6 +87,20 @@
   .grid-pos button.on { background: var(--obsidian); box-shadow: inset 0 0 0 1px var(--smoke); color: var(--paper); }
   .grid-pos svg { flex: none; fill: var(--smoke); } .grid-pos button:hover svg { fill: var(--ash); } .grid-pos button.on svg { fill: var(--lime); }
 
+  /* силки: рядок = вибір набору налаштувань + копіювання його адреси */
+  #sets { display: grid; gap: 2px; margin: 0 -8px; }
+  .set { display: flex; align-items: center; border-radius: var(--r-ctl); }
+  .set:hover { background: rgba(255, 255, 255, .03); }
+  .set.on { background: var(--obsidian); box-shadow: inset 0 0 0 1px var(--smoke); }
+  .set button { height: 36px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--mist); cursor: pointer; }
+  .set .pick { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; }
+  .set .pick::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--smoke); }
+  .set.on .pick::before { background: var(--lime); } .set.on .pick { color: var(--paper); font-weight: 510; }
+  .set .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .set .cp { flex: none; padding: 0 10px; color: var(--fog); font-size: 13px; } .set .cp:hover { color: var(--paper); }
+  #setedit { display: none; } #setedit.show { display: flex; }
+  #addset { justify-self: start; }
+
   .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 24px; cursor: pointer; }
   .switch input { flex: none; appearance: none; -webkit-appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 9999px; background: var(--smoke); position: relative; cursor: pointer; transition: background .15s; }
   .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--fog); transition: transform .15s, background .15s; }
@@ -131,6 +145,14 @@
       <h2>Доступ</h2>
       <div class="hint">Щоб зберігати налаштування, введи ключ <code>SETUP_KEY</code> (той самий, що для /login). Він запам'ятається в цьому браузері.</div>
       <div class="url"><input id="key" type="password" placeholder="SETUP_KEY" aria-label="SETUP_KEY"><button class="btn light" id="keysave">Зберегти</button></div>
+    </section>
+
+    <section>
+      <h2>Силки</h2>
+      <div id="sets" role="group" aria-label="Силки"></div>
+      <div class="url" id="setedit"><input id="setname" type="text" maxlength="40" placeholder="Назва силки" aria-label="Назва силки"><button class="btn" id="delset">Видалити</button></div>
+      <button class="btn" id="addset">+ Додати силку</button>
+      <div class="hint">У кожної силки свої налаштування. Нова починає з копії вибраної. Усе, що нижче, змінює лише вибрану силку.</div>
     </section>
 
     <section>
@@ -218,6 +240,12 @@
                 _glow: (v) => Math.round(v * 100) + "%", shade: (v) => Math.round(v * 100) + "%", _panel: (v) => Math.round(v * 100) + "%",
                 radius: (v) => v + " px", flowspeed: (v) => (+v).toFixed(1) + "×", speed: (v) => v + " px/с" };
   let cfg = { ...DEF }, needsKey = false, bg = localStorage.getItem("np_bg") || "game";
+  // окремі силки: cur — вибрана ("" — основна), loaded — останні відомі налаштування кожної
+  let sets = [], cur = "", srv = {};
+  const loaded = {};
+  const query = (id) => (id ? "?set=" + id : "");
+  const linkOf = (id) => location.origin + "/" + query(id);
+  const nameOf = (id) => (id ? sets.find((s) => s.id === id)?.name || "Без назви" : "Основна");
   const status = (t, cls = "") => { const s = $("#status"); s.textContent = t; s.className = cls; };
 
   // що віджет отримує: перемикачі перетворюються на число (0 — вимкнено)
@@ -263,8 +291,7 @@
       if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
       $("#stagewrap").style.background = bg === "game"
         ? "linear-gradient(180deg, #8fb3d9 0%, #b9d0e6 38%, #3f6f9a 40%, #2f5c86 58%, #d9c48f 60%, #c9b27a 100%)" : bg;
-      const base = location.origin + "/";
-      $("#obsurl").value = base;
+      $("#obsurl").value = linkOf(cur);
       const full = cfg.pos !== "bl";
       $("#obshint").innerHTML = full
         ? "Розмір джерела: <b>на весь екран</b> (ширина й висота полотна, X=0, Y=0)."
@@ -275,23 +302,137 @@
   function fitFrame() { const w = $("#stagewrap").clientWidth; $("#frame").style.transform = `scale(${w / 1920})`; }
   addEventListener("resize", fitFrame);
 
-  let saveTimer = 0;
+  function renderSets() {
+    $("#sets").replaceChildren(...["", ...sets.map((s) => s.id)].map((id) => {
+      const row = document.createElement("div"), pick = document.createElement("button"), cp = document.createElement("button");
+      row.className = "set" + (id === cur ? " on" : "");
+      pick.className = "pick"; pick.setAttribute("aria-pressed", id === cur);
+      pick.append(Object.assign(document.createElement("span"), { textContent: nameOf(id) }));
+      pick.addEventListener("click", () => select(id));
+      cp.className = "cp"; cp.textContent = "Копіювати"; cp.setAttribute("aria-label", "Копіювати силку: " + nameOf(id));
+      cp.addEventListener("click", () => copyLink(id));
+      row.append(pick, cp);
+      return row;
+    }));
+    $("#setedit").classList.toggle("show", !!cur);
+    if (cur && document.activeElement !== $("#setname")) $("#setname").value = sets.find((s) => s.id === cur)?.name || "";
+    disarm();
+  }
+  async function copyLink(id) {
+    try { await navigator.clipboard.writeText(linkOf(id)); status(`Скопійовано: ${nameOf(id)}`, "ok"); }
+    catch { status("Не вдалося скопіювати", "err"); }
+  }
+
+  async function send(method, id, body) {
+    const r = await fetch("/settings" + query(id), {
+      method,
+      headers: { "Content-Type": "application/json", "X-Setup-Key": localStorage.getItem("np_key") || "" },
+      body: body && JSON.stringify(body),
+    });
+    if (r.status === 401) { $("#keybox").classList.add("show"); throw new Error("потрібен ключ"); }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+  }
+  const payload = () => ({ ...widgetCfg(), _qr: +cfg._qr, _glow: +cfg._glow, _panel: +cfg._panel });
+
+  // незбережене тримаємо окремо для кожної силки, щоб зміна вибору не переплутала й не загубила правки
+  const dirty = new Map();
+  let saveTimer = 0, saving = Promise.resolve();
   function save() {
+    loaded[cur] = payload();
+    dirty.set(cur, loaded[cur]);
     clearTimeout(saveTimer);
     status("Є незбережені зміни…");
-    saveTimer = setTimeout(async () => {
-      try {
-        const r = await fetch("/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Setup-Key": localStorage.getItem("np_key") || "" },
-          body: JSON.stringify({ ...widgetCfg(), _qr: +cfg._qr, _glow: +cfg._glow, _panel: +cfg._panel }),
-        });
-        if (r.status === 401) { $("#keybox").classList.add("show"); status("Потрібен ключ, щоб зберегти", "err"); return; }
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        status("Збережено ✓", "ok");
-      } catch (e) { status("Не вдалося зберегти: " + e.message, "err"); }
-    }, 500);
+    saveTimer = setTimeout(flush, 500);
   }
+  function flush() {
+    clearTimeout(saveTimer);
+    return (saving = saving.then(async () => {
+      if (!dirty.size) return;
+      try {
+        for (const [id, body] of [...dirty]) {
+          await send("POST", id, id ? { ...body, name: nameOf(id) } : body);
+          if (dirty.get(id) === body) dirty.delete(id);
+        }
+        if (!dirty.size) status("Збережено ✓", "ok");
+      } catch (e) { status("Не вдалося зберегти: " + e.message, "err"); }
+    }));
+  }
+
+  // переносить збережені налаштування в панель
+  function apply(saved) {
+    cfg = { ...DEF };
+    saved = { ...saved };
+    for (const k of Object.keys(DEF)) if (saved[k] !== undefined && saved[k] !== null) cfg[k] = saved[k];
+    // перемикачі: збережене значення панелі, інакше — стан із меню трея (локальна версія) або типовий
+    const pick = (k, fallbackOn) => (saved[k] !== undefined && saved[k] !== null ? +saved[k] > 0 : fallbackOn);
+    if (+cfg.ver === 2.1) { cfg.ver = 2; saved.contrast = 1; }          // старе позначення v2.1
+    $("#contraston").checked = +saved.contrast > 0;
+    $("#flowon").checked = +saved.flow > 0;
+    $("#qron").checked = pick("qr", srv.qr === true);
+    $("#glowon").checked = pick("glow", srv.glow !== false);
+    $("#panelon").checked = pick("panel", srv.panel === true);
+    if (+saved.qr > 0) cfg._qr = +saved.qr;
+    if (+saved.glow > 0) cfg._glow = +saved.glow;
+    if (+saved.panel > 0) cfg._panel = +saved.panel;
+  }
+
+  let picking = 0;
+  async function select(id) {
+    if (id === cur) return;
+    const mine = ++picking;
+    flush();
+    if (!loaded[id]) {
+      try {
+        const r = await fetch("/settings" + query(id), { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        loaded[id] ??= (await r.json()).cfg || {};
+      } catch (e) { status("Не вдалося відкрити силку: " + e.message, "err"); return; }
+      if (mine !== picking) return;                                    // тим часом вибрали іншу
+    }
+    cur = id;
+    localStorage.setItem("np_set", id);
+    $("#setname").blur();
+    apply(loaded[id]); renderSets(); render();
+  }
+
+  $("#addset").addEventListener("click", async () => {
+    const btn = $("#addset"), body = payload(), id = Date.now().toString(36);   // за таким ID силки стоять у порядку створення
+    let n = 2;
+    while (sets.some((s) => s.name === "Силка " + n)) n++;
+    btn.disabled = true;
+    try {
+      await send("POST", id, { ...body, name: "Силка " + n });
+      sets.push({ id, name: "Силка " + n });
+      loaded[id] = body;
+      await select(id);
+      status("Силку додано", "ok");
+      $("#setname").focus(); $("#setname").select();
+    } catch (e) { status("Не вдалося додати силку: " + e.message, "err"); }
+    btn.disabled = false;
+  });
+  $("#setname").addEventListener("input", () => {
+    const s = sets.find((x) => x.id === cur);
+    if (s) { s.name = $("#setname").value.trim(); renderSets(); save(); }
+  });
+
+  // видалення — другим натисканням
+  let armed = 0;
+  function disarm() { clearTimeout(armed); armed = 0; $("#delset").textContent = "Видалити"; }
+  $("#delset").addEventListener("click", async () => {
+    if (!armed) { $("#delset").textContent = "Точно видалити?"; armed = setTimeout(disarm, 4000); return; }
+    disarm();
+    const id = cur;
+    dirty.delete(id);
+    await saving;                                                      // щоб збереження, яке вже йде, не повернуло силку
+    try {
+      await send("DELETE", id);
+      dirty.delete(id);
+      await select("");
+      sets = sets.filter((s) => s.id !== id); delete loaded[id];
+      renderSets();
+      status("Силку видалено", "ok");
+    } catch (e) { status("Не вдалося видалити: " + e.message, "err"); }
+  });
 
   function set(k, v) { cfg[k] = v; render(); save(); }
   for (const seg of $$("[data-key].seg, .grid-pos[data-key]"))
@@ -304,7 +445,7 @@
   $("#reset").addEventListener("click", () => {
     cfg = { ...DEF }; $("#contraston").checked = false; $("#flowon").checked = false; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
   });
-  $("#copy").addEventListener("click", () => { navigator.clipboard.writeText($("#obsurl").value); status("Адресу скопійовано", "ok"); });
+  $("#copy").addEventListener("click", () => copyLink(cur));
 
   // блоки типово згорнуті; розгорнуті запам'ятовуються в цьому браузері
   const opened = new Set((localStorage.getItem("np_open") || "").split(",").filter(Boolean));
@@ -317,26 +458,22 @@
 
   (async () => {
     try {
-      const r = await fetch("/settings", { cache: "no-store" });
-      const d = await r.json();
-      const saved = d.cfg || {}, srv = d.srv || {};
+      const load = async (id) => {
+        const r = await fetch("/settings" + query(id), { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      };
+      const d = await load("");
+      loaded[""] = d.cfg || {}; srv = d.srv || {}; sets = d.sets || [];
       needsKey = !!d.needsKey;
-      for (const k of Object.keys(DEF)) if (saved[k] !== undefined && saved[k] !== null) cfg[k] = saved[k];
-      // перемикачі: збережене значення панелі, інакше — стан із меню трея (локальна версія) або типовий
-      const pick = (k, fallbackOn) => (saved[k] !== undefined && saved[k] !== null ? +saved[k] > 0 : fallbackOn);
-      if (+cfg.ver === 2.1) { cfg.ver = 2; saved.contrast = 1; }          // старе позначення v2.1
-      $("#contraston").checked = +saved.contrast > 0;
-      $("#flowon").checked = +saved.flow > 0;
-      $("#qron").checked = pick("qr", srv.qr === true);
-      $("#glowon").checked = pick("glow", srv.glow !== false);
-      $("#panelon").checked = pick("panel", srv.panel === true);
-      if (+saved.qr > 0) cfg._qr = +saved.qr;
-      if (+saved.glow > 0) cfg._glow = +saved.glow;
-      if (+saved.panel > 0) cfg._panel = +saved.panel;
+      const last = localStorage.getItem("np_set") || "";               // остання вибрана силка в цьому браузері
+      if (sets.some((s) => s.id === last))
+        try { loaded[last] = (await load(last)).cfg || {}; cur = last; } catch {}
+      apply(loaded[cur]);
       if (needsKey && !localStorage.getItem("np_key")) $("#keybox").classList.add("show");
-      status("Готово");
-    } catch (e) { status("Не вдалося завантажити налаштування", "err"); }
-    render(); fitFrame();
+      d.sets === null ? status("Список силок не завантажився, онови сторінку", "err") : status("Готово");
+    } catch (e) { status("Не вдалося завантажити налаштування, онови сторінку", "err"); $(".controls").inert = true; }   // щоб правка не затерла збережене типовими
+    renderSets(); render(); fitFrame();
   })();
 </script>
 </body>

@@ -166,6 +166,23 @@ def save_cfg():
         pass
 
 
+# Окремі силки (?set=ID): у кожної власний набір налаштувань. Перемикачі трея діють лише на основні
+SETS_FILE = HERE / "widget_sets.json"
+SET_ID = re.compile(r"[a-z0-9]{1,16}")
+try:
+    sets = {i: {"name": str(s.get("name") or "")[:40], "cfg": clean_cfg(s.get("cfg"))}
+            for i, s in json.loads(SETS_FILE.read_text(encoding="utf-8")).items() if SET_ID.fullmatch(i)}
+except Exception:
+    sets = {}
+
+
+def save_sets():
+    try:
+        SETS_FILE.write_text(json.dumps(sets, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def effective(k):
     """Чи ввімкнено qr / panel / glow: значення з панелі переважає перемикач трея."""
     return cfg[k] > 0 if k in cfg else settings[k]
@@ -557,6 +574,23 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
+    def set_id(self):
+        """ID окремої силки з ?set=…; None — основні налаштування."""
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query, keep_blank_values=True)
+        return q["set"][0] if "set" in q else None
+
+    def do_DELETE(self):
+        if self.path.split("?")[0] != "/settings":
+            return self.send_error(404)
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self.send_error(403)
+        sid = self.set_id()
+        if sid is None or not SET_ID.fullmatch(sid):
+            return self.send_error(400)
+        if sets.pop(sid, None) is not None:
+            save_sets()
+        self._send(json.dumps({"ok": True}).encode(), "application/json")
+
     def do_POST(self):
         path = self.path.split("?")[0]
         if path != "/settings":
@@ -571,6 +605,13 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             return self.send_error(400)
+        sid = self.set_id()
+        if sid is not None:
+            if not SET_ID.fullmatch(sid) or not isinstance(data, dict):
+                return self.send_error(400)
+            sets[sid] = {"name": str(data.get("name") or "").strip()[:40], "cfg": clean_cfg(data)}
+            save_sets()
+            return self._send(json.dumps({"ok": True, "cfg": sets[sid]["cfg"]}).encode(), "application/json")
         cfg.clear()
         cfg.update(clean_cfg(data))
         save_cfg()
@@ -581,12 +622,16 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/videos/"):
             return self.send_video(path)
         if path == "/now":
-            self._send(json.dumps({**state, **settings, "cfg": cfg}).encode(), "application/json")
+            self._send(json.dumps({**state, **settings, "cfg": sets.get(self.set_id(), {}).get("cfg", cfg)}).encode(), "application/json")
         elif path == "/panel":
             self._send((HERE / "panel.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/settings":
             srv = {k: settings[k] for k in ("qr", "panel", "glow")}
-            self._send(json.dumps({"cfg": cfg, "srv": srv, "needsKey": False}).encode(), "application/json")
+            sid = self.set_id()
+            if sid is not None and sid not in sets:
+                return self.send_error(404)
+            listed = [{"id": i, "name": sets[i]["name"]} for i in sorted(sets)]
+            self._send(json.dumps({"cfg": cfg if sid is None else sets[sid]["cfg"], "srv": srv, "sets": listed, "needsKey": False}).encode(), "application/json")
         elif path.startswith("/spotify/") or path == "/callback":
             self.spotify_route(path)
         elif path == "/debug":

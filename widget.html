@@ -250,6 +250,7 @@
       ?radius=22      заокруглення підкладки, px
       ?speed=38       швидкість прокрутки довгої назви, px/с
       ?bg=%231a1a1a   суцільний фон сторінки (для перегляду в браузері; в OBS не потрібен)
+      ?set=ID         окрема силка зі своїм набором налаштувань (створюється в панелі); без нього — основні налаштування
       ?demo=1         показувати приклад треку, коли нічого не грає (для попереднього перегляду)
   */
   const q = new URLSearchParams(location.search);
@@ -308,6 +309,8 @@
   //  • відкрито з файлу чи хоститься деінде — на http://localhost:8765. ?api=URL перебиває все.
   const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
   const API = (q.get("api") ?? (typeof window.NP_API === "string" ? window.NP_API : (LOCAL ? "" : "http://localhost:8765"))).replace(/\/$/, "");
+  const SET = q.get("set");
+  const NOW = API + "/now" + (SET ? "?set=" + encodeURIComponent(SET) : "");
   const POLL_MS = window.NP_POLL || 1000;
   const $ = (id) => document.getElementById(id);
   const root = $("root"), prog = $("prog"), trackPath = document.querySelector(".track");
@@ -453,7 +456,7 @@
   async function poll() {
     let t;
     try {
-      const r = await fetch(API + "/now", { cache: "no-store" });
+      const r = await fetch(NOW, { cache: "no-store" });
       t = await r.json();
     } catch (e) {
       if (!DEMO) { root.classList.remove("on"); return; }     // сервер недоступний — ховаємо віджет

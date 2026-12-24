@@ -10,7 +10,10 @@
  *   /status      які секрети задані (лише так/ні) і яку адресу додати в Spotify
  *   /callback    сюди повертає Spotify після входу
  *   /panel       панель керування: версія віджета, розташування й усі параметри
- *   /settings    GET — збережені налаштування; POST — зберегти (потрібен заголовок X-Setup-Key = SETUP_KEY)
+ *   /settings    GET — збережені налаштування і список окремих силок; POST — зберегти, DELETE — видалити силку
+ *                (для змін потрібен заголовок X-Setup-Key = SETUP_KEY)
+ *
+ * ?set=ID у /, /now і /settings — окрема силка зі своїм набором налаштувань; без нього діють основні
  */
 import widgetHtml from "./widget.html";
 import panelHtml from "./panel.html";
@@ -22,7 +25,7 @@ let tok = { value: "", exp: 0 };             // access-токен живе в п
 let tokInflight = null;
 let cache = { at: 0, until: 0, base: null };
 let nowInflight = null;
-let cfgCache = { at: 0, value: null };       // налаштування з панелі (KV "cfg"), кеш у пам'яті на 10 с
+const cfgCache = new Map();                  // налаштування з панелі, ключ KV → { at, value }, кеш у пам'яті на 10 с
 
 // дозволені ключі налаштувань і їхні типи (усе інше відкидаємо)
 const CFG_KEYS = { ver: "n", contrast: "n", flow: "n", flowspeed: "n", pos: "s", scale: "n", cover: "n", qr: "n", _qr: "n", qrsize: "n", qrzoom: "n", color: "s",
@@ -37,12 +40,35 @@ function cleanCfg(input) {
   }
   return out;
 }
-async function getCfg(env) {
-  if (cfgCache.value && Date.now() - cfgCache.at < 10000) return cfgCache.value;
-  let v = {};
-  try { v = JSON.parse((await env.NP_KV.get("cfg")) || "{}"); } catch {}
-  cfgCache = { at: Date.now(), value: v };
-  return v;
+// Основні налаштування лежать у KV "cfg", окремі силки — у "set:ID" (назва в метаданих ключа).
+// Кожна силка має свій ключ, тож збереження однієї не може затерти іншу.
+const SET_ID = /^[a-z0-9]{1,16}$/;
+const setKey = (url) => { const id = url.searchParams.get("set"); return id === null ? "cfg" : SET_ID.test(id) ? "set:" + id : null; };
+
+async function readCfg(env, key) {                                    // null — такої силки немає
+  const raw = await env.NP_KV.get(key);
+  if (raw === null) return key === "cfg" ? {} : null;
+  try { return JSON.parse(raw); } catch { return {}; }
+}
+function cacheCfg(key, value) {
+  if (cfgCache.size > 100) cfgCache.clear();
+  cfgCache.set(key, { at: Date.now(), value });
+}
+// для віджета: невідома або видалена силка показує основні налаштування
+async function getCfg(env, key) {
+  key ??= "cfg";
+  let c = cfgCache.get(key);
+  if (!c || Date.now() - c.at >= 10000) {
+    let v = null;
+    try { v = await readCfg(env, key); } catch { v = c?.value ?? (key === "cfg" ? {} : null); }   // збій KV — лишаємо останнє відоме
+    cacheCfg(key, v);
+    c = { value: v };
+  }
+  return c.value ?? getCfg(env, "cfg");
+}
+async function listSets(env) {
+  const { keys } = await env.NP_KV.list({ prefix: "set:" });
+  return keys.map((k) => ({ id: k.name.slice(4), name: k.metadata?.name || "" }));
 }
 
 const apiBase = (env) => env.SPOTIFY_API || "https://api.spotify.com";
@@ -154,23 +180,34 @@ export default {
       }
 
       case "/now":
-        return json({ ...(await nowPlaying(env)), cfg: await getCfg(env) });
+        return json({ ...(await nowPlaying(env)), cfg: await getCfg(env, setKey(url)) });
 
       case "/panel":
         return new Response(panelHtml, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
       case "/settings": {
-        if (request.method === "POST") {
+        const target = setKey(url);
+        if (!target) return json({ error: "bad set" }, 400);
+        if (request.method === "POST" || request.method === "DELETE") {
           const key = request.headers.get("X-Setup-Key") || "";
           if (!env.SETUP_KEY || key.trim() !== String(env.SETUP_KEY).trim()) return json({ error: "bad key" }, 401);
+          if (request.method === "DELETE") {
+            if (target === "cfg") return json({ error: "main settings cannot be deleted" }, 400);
+            await env.NP_KV.delete(target);
+            cacheCfg(target, null);
+            return json({ ok: true });
+          }
           let body;
           try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
           const v = cleanCfg(body);
-          await env.NP_KV.put("cfg", JSON.stringify(v));
-          cfgCache = { at: Date.now(), value: v };
+          const name = String(body?.name ?? "").trim().slice(0, 40);
+          await env.NP_KV.put(target, JSON.stringify(v), target === "cfg" ? undefined : { metadata: { name } });
+          cacheCfg(target, v);
           return json({ ok: true, cfg: v });
         }
-        return json({ cfg: await getCfg(env), needsKey: true });
+        const saved = await readCfg(env, target);
+        if (!saved) return json({ error: "no such set" }, 404);
+        return json({ cfg: saved, sets: await listSets(env).catch(() => null), needsKey: true });
       }
 
       case "/cover": {
