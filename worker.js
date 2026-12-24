@@ -22,9 +22,9 @@ const SCOPES = "user-read-currently-playing user-read-playback-state";
 const CACHE_MS = 2500;                       // не частіше за раз на 2.5 с питаємо Spotify
 
 let tok = { value: "", exp: 0 };             // access-токен живе в пам'яті ізоляту
-let tokInflight = null;
-let cache = { at: 0, until: 0, base: null };
-let nowInflight = null;
+// Між запитами ділимо лише готові дані, ніколи не проміси: якщо клієнт від'єднався посеред запиту,
+// Cloudflare скасовує його, проміс не завершується, і кожен, хто його чекає, падає з помилкою 1101.
+let cache = { at: 0, until: 0, base: null, busy: 0 };   // busy — коли почався запит до Spotify, що ще триває
 const cfgCache = new Map();                  // налаштування з панелі, ключ KV → { at, value }, кеш у пам'яті на 10 с
 
 // дозволені ключі налаштувань і їхні типи (усе інше відкидаємо)
@@ -90,8 +90,7 @@ const basic = (env) => "Basic " + btoa(`${String(env.SPOTIFY_CLIENT_ID).trim()}:
 // ---------- токени ----------
 async function accessToken(env) {
   if (tok.value && Date.now() < tok.exp) return tok.value;
-  tokInflight ??= refreshToken(env).finally(() => { tokInflight = null; });
-  return tokInflight;
+  return refreshToken(env);
 }
 
 async function refreshToken(env) {
@@ -101,6 +100,7 @@ async function refreshToken(env) {
     method: "POST",
     headers: { Authorization: basic(env), "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!r.ok) return "";
   const d = await r.json();
@@ -135,6 +135,7 @@ async function fetchBase(env) {
   if (!token) return { active: false, setup: true };
   const r = await fetch(`${apiBase(env)}/v1/me/player/currently-playing?additional_types=episode`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(5000),
   });
   if (r.status === 204) return { active: false };
   if (r.status === 401) { tok = { value: "", exp: 0 }; return { active: false, error: "spotify 401" }; }
@@ -149,12 +150,13 @@ async function fetchBase(env) {
 
 async function nowPlaying(env) {
   const now = Date.now();
-  if (!(cache.base && (now < cache.until || now - cache.at < CACHE_MS))) {
-    nowInflight ??= fetchBase(env)
-      .then((base) => { cache.base = base; cache.at = Date.now(); })
-      .catch(() => { cache.base = { active: false, error: "network" }; cache.at = Date.now(); })
-      .finally(() => { nowInflight = null; });
-    await nowInflight;
+  const fresh = cache.base && (now < cache.until || now - cache.at < CACHE_MS);
+  const waiting = cache.base && now - cache.busy < 5000;              // хтось уже питає Spotify — віддаємо останнє відоме
+  if (!fresh && !waiting) {
+    cache.busy = now;
+    let base;
+    try { base = await fetchBase(env); } catch { base = { active: false, error: "network" }; }
+    cache.base = base; cache.at = Date.now(); cache.busy = 0;
   }
   const b = cache.base;
   if (!b.active) return b;
@@ -273,7 +275,7 @@ export default {
         if (!d.refresh_token) return page("Spotify не видав refresh-токен.", 502);
         await env.NP_KV.put("refresh", d.refresh_token);
         tok = { value: d.access_token, exp: Date.now() + Math.max(30, d.expires_in - 60) * 1000 };
-        cache = { at: 0, until: 0, base: null };
+        cache = { at: 0, until: 0, base: null, busy: 0 };
         return page(`<h2>Готово ✅</h2><p>Spotify підключено. Додай у OBS Browser Source з адресою <a href="/">${esc(url.origin)}/</a></p>`);
       }
 

@@ -370,7 +370,7 @@
   const POLL_MS = window.NP_POLL || 1000;
   const $ = (id) => document.getElementById(id);
   const root = $("root"), prog = $("prog"), trackPath = document.querySelector(".track");
-  let track = null, syncedAt = 0, lastKey = "";
+  let track = null, syncedAt = 0, lastKey = "", lastOk = 0;
   applyLook();
 
   // приклад треку для попереднього перегляду (?demo=1), коли нічого не грає
@@ -514,8 +514,12 @@
     try {
       const r = await fetch(NOW, { cache: "no-store" });
       t = await r.json();
+      lastOk = Date.now();
     } catch (e) {
-      if (!DEMO) { root.classList.remove("on"); return; }     // сервер недоступний — ховаємо віджет
+      if (!DEMO) {                                            // короткий збій не помітний: ховаємо лише після 20 с без відповіді
+        if (Date.now() - lastOk > 20000) { root.classList.remove("on"); track = null; }
+        return;
+      }
       t = {};
     }
     if (DEMO && (!t.active || !t.title)) t = demoTrack(t);
