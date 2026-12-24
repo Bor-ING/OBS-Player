@@ -216,10 +216,9 @@
     background: radial-gradient(circle, #5a2320 0 4px, #8d857b 5px, transparent 7px); }
   .dev.pause i { opacity: 1; }
 
-  /* обкладинка в кольорі екрана: від неї лишається тільки світлота, зверху зерно */
+  /* обкладинка в кольорі екрана: від неї лишається тільки світлота */
   .v3 .face { left: 53px; top: 80px; width: 67px; height: 67px; border-radius: 3px; }
   .v3 .face.cover { background-color: #8fa368; background-blend-mode: luminosity; }
-  .v3 .face.cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grain) 0 0 / 64px 64px; opacity: .5; }
   .v3 .face.vid { filter: grayscale(1); mix-blend-mode: luminosity; }
   .v3 .face.qr { background: #c6d5a6; }
   .v3 .face.qr svg { left: calc((67px - var(--qr)) / 2); top: calc((67px - var(--qr)) / 2); }
