@@ -157,12 +157,14 @@
 
     <section>
       <h2>Версія віджета</h2>
-      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button></div>
+      <div class="seg" data-key="ver"><button data-v="1">Стара</button><button data-v="2">Нова (v2)</button><button data-v="3">Ретро</button></div>
       <label class="switch" id="contrastrow">Контрастна версія (затемнена картка)<input type="checkbox" id="contraston"></label>
       <div id="flowbox" style="display:none;gap:14px">
         <label class="switch">Плаваюче світіння (переливається)<input type="checkbox" id="flowon"></label>
         <div class="row" data-dep="flowon"><label for="r-flowspeed">Швидкість</label><input id="r-flowspeed" type="range" data-key="flowspeed" min="0.3" max="3" step="0.1"><span data-out="flowspeed"></span></div>
       </div>
+      <label class="switch" id="vhsrow">Перешкоди на екрані (рухомий шум)<input type="checkbox" id="vhson"></label>
+      <div class="hint" id="retrohint" style="display:none">Старий телевізор. Він має власний корпус, тому блок «Підкладка» не діє. «Світіння» тут — відсвіт кольору обкладинки на екрані.</div>
       <div class="hint" id="verhint" style="display:none">Картка завжди затемнена, тому «Темна підкладка» не діє. «Світіння» тут — м'який відблиск кольору обкладинки зліва всередині картки.</div>
     </section>
 
@@ -233,7 +235,7 @@
 </main>
 
 <script>
-  const DEF = { ver: 1, contrast: 0, flow: 0, flowspeed: 1, pos: "bl", scale: 1, cover: 12, qr: 0, _qr: 6, qrsize: 52, qrzoom: 1, color: "avg",
+  const DEF = { ver: 1, contrast: 0, flow: 0, flowspeed: 1, vhs: 1, pos: "bl", scale: 1, cover: 12, qr: 0, _qr: 6, qrsize: 52, qrzoom: 1, color: "avg",
                 glow: 1, _glow: 1, shade: 0, panel: 0, _panel: 0.6, radius: 22, speed: 38 };
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const fmt = { cover: (v) => v + " с", _qr: (v) => v + " с", qrsize: (v) => v + " px", qrzoom: (v) => (+v).toFixed(1) + "×",
@@ -254,6 +256,7 @@
     for (const k of Object.keys(DEF)) if (!k.startsWith("_")) c[k] = cfg[k];
     c.contrast = $("#contraston").checked ? 1 : 0;
     c.flow = $("#flowon").checked ? 1 : 0;
+    c.vhs = $("#vhson").checked ? 1 : 0;
     c.qr = $("#qron").checked ? +cfg._qr : 0;
     c.glow = $("#glowon").checked ? +cfg._glow : 0;
     c.panel = $("#panelon").checked ? +cfg._panel : 0;
@@ -271,8 +274,10 @@
     }
     for (const o of $$("[data-out]")) o.textContent = (fmt[o.dataset.out] || String)(cfg[o.dataset.out]);
     for (const r of $$("[data-dep]")) r.classList.toggle("off", !$("#" + r.dataset.dep).checked);
-    const v2 = +cfg.ver >= 2;
+    const v2 = +cfg.ver === 2, v3 = +cfg.ver === 3;
     $("#contrastrow").style.display = v2 ? "flex" : "none";
+    $("#vhsrow").style.display = v3 ? "flex" : "none";
+    $("#retrohint").style.display = v3 ? "block" : "none";
     $("#flowbox").style.display = v2 && $("#contraston").checked ? "grid" : "none";
     $("#verhint").style.display = v2 && $("#contraston").checked ? "block" : "none";
     for (const b of $$("#bgsel button")) b.classList.toggle("on", b.dataset.bg === bg);
@@ -368,6 +373,7 @@
     if (+cfg.ver === 2.1) { cfg.ver = 2; saved.contrast = 1; }          // старе позначення v2.1
     $("#contraston").checked = +saved.contrast > 0;
     $("#flowon").checked = +saved.flow > 0;
+    $("#vhson").checked = pick("vhs", true);
     $("#qron").checked = pick("qr", srv.qr === true);
     $("#glowon").checked = pick("glow", srv.glow !== false);
     $("#panelon").checked = pick("panel", srv.panel === true);
@@ -439,11 +445,11 @@
     seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(seg.dataset.key, isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); });
   for (const el of $$("input[data-key], select[data-key]"))
     el.addEventListener("input", () => set(el.dataset.key, el.type === "range" || !isNaN(+el.value) ? +el.value : el.value));
-  for (const id of ["qron", "glowon", "panelon", "contraston", "flowon"]) $("#" + id).addEventListener("change", () => { render(); save(); });
+  for (const id of ["qron", "glowon", "panelon", "contraston", "flowon", "vhson"]) $("#" + id).addEventListener("change", () => { render(); save(); });
   $("#bgsel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { bg = b.dataset.bg; localStorage.setItem("np_bg", bg); render(); } });
   $("#keysave").addEventListener("click", () => { localStorage.setItem("np_key", $("#key").value.trim()); $("#keybox").classList.remove("show"); save(); });
   $("#reset").addEventListener("click", () => {
-    cfg = { ...DEF }; $("#contraston").checked = false; $("#flowon").checked = false; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
+    cfg = { ...DEF }; $("#contraston").checked = false; $("#flowon").checked = false; $("#vhson").checked = true; $("#qron").checked = false; $("#glowon").checked = true; $("#panelon").checked = false; render(); save();
   });
   $("#copy").addEventListener("click", () => copyLink(cur));
 

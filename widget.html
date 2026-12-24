@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Компактний віджет Now Playing для OBS: квадрат з обкладинкою або QR-кодом, кільце прогресу, назва треку та виконавець. Колір береться з обкладинки.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&family=Montserrat:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&family=Montserrat:wght@400;500&family=Tiny5&family=VT323&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
   /*
@@ -201,7 +201,79 @@
             mask-image: linear-gradient(to top, transparent, #000 35%, #000 65%, transparent), linear-gradient(to right, #000 55%, transparent); }
   .mid .glow i { top: 136px; height: 27px; }
 
+  /* ---- версія 3, «Ретро»: старий кінескопний телевізор із заставок OBS (рамка зі скошеними кутами, опукле скло,
+     відблиск лампи та вікна), піксельний текст із RGB-зсувом і VHS-шум, як у переході між сценами.
+     Телевізор 372×116 стоїть за 16 px від країв екрана */
+  .tv, .glass, .bar, .osd { display: none; }
+  .v3 .stage, .v3 .panel, .v3 .tile, .v3 .ring { display: none; }
+  .v3 .lay { isolation: isolate; }
+  .v3 .tv, .v3 .glass { display: block; position: absolute; left: 16px; top: 8px; width: 372px; height: 116px; transition: opacity .4s ease; }
+  .v3 .tv { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); }
+  .tv svg { position: absolute; inset: 0; }
+  .v3 .txt, .v3 .osd, .v3 .bar { z-index: 1; }
+  .v3 .glass { z-index: 2; } .v3 .badge { z-index: 3; }        /* QR лежить над склом: смуги не заважають його сканувати */
+  .crt, .v3 .glass { clip-path: path("M20 15Q186 7 352 15Q358 16 359 23Q365 58 359 93Q358 100 352 101Q186 109 20 101Q14 100 13 93Q7 58 13 23Q14 16 20 15Z"); }
+  .crt { position: absolute; inset: 0; background: #0b0c0b; }
+  .crt i { position: absolute; inset: 0; }
+  .crt .amb { background: radial-gradient(ellipse 62% 110% at 22% 60%, var(--accent), transparent 75%); opacity: calc(var(--glow) * .5); }
+  .crt .dim { background: #000; opacity: var(--shade); }
+  .noglow .crt .amb, .noglow .crt .dim { display: none; }
+  .crt .room {
+    background: radial-gradient(ellipse 16% 46% at 88% 44%, rgba(255, 190, 110, .30), transparent 75%),
+                radial-gradient(ellipse 34% 90% at 86% 50%, rgba(190, 105, 45, .20), transparent 75%),
+                radial-gradient(ellipse 12% 70% at 3% 38%, rgba(110, 145, 190, .28), transparent 80%);
+  }
+  .noise { background: var(--noise) 0 0 / 384px 192px; image-rendering: pixelated; opacity: 0; transition: opacity .5s ease-out; }
+  .vhs .noise { opacity: .09; animation: noise .5s steps(1) infinite; }
+  .vhs .swap .noise { opacity: .75; transition-duration: 0s; }  /* зміна треку — сніг на весь екран */
+  @keyframes noise {
+    0% { background-position: 0 0; } 17% { background-position: -111px 57px; } 33% { background-position: 87px -93px; }
+    50% { background-position: -201px -33px; } 67% { background-position: 153px 121px; } 83% { background-position: -51px -147px; }
+  }
+  /* скло: рядки кінескопа, відблиск угорі й затемнення по краях; по екрану повільно йде світла смуга */
+  .v3 .glass {
+    background: radial-gradient(ellipse 34% 14% at 50% 9%, rgba(225, 230, 225, .20), transparent),
+                repeating-linear-gradient(0deg, rgba(0, 0, 0, .26) 0 1px, transparent 1px 3px);
+    box-shadow: none;
+  }
+  .glass::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 66% at 50% 50%, transparent 72%, rgba(0, 0, 0, .6)); }
+  .vhs .glass::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26px;
+    background: linear-gradient(transparent, rgba(215, 230, 225, .10), transparent); animation: roll 7s linear infinite; }
+  @keyframes roll { from { transform: translateY(-30px); } to { transform: translateY(120px); } }
+
+  .v3 .face { left: 42px; top: 32px; width: 68px; height: 68px; border-radius: 3px; }
+  .v3 .face.cover { filter: contrast(1.06) saturate(.88); }
+  .v3 .face.cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .24) 0 1px, transparent 1px 3px); box-shadow: inset 0 0 10px rgba(0, 0, 0, .5); }
+  .v3 .face.qr svg { left: calc((68px - var(--qr)) / 2); top: calc((68px - var(--qr)) / 2); }
+  .v3 .txt { left: 122px; width: 236px; font-family: "Tiny5", "Montserrat", "Segoe UI", sans-serif; font-weight: 400; color: #e6efeb;
+    text-shadow: -1px 0 rgba(255, 60, 50, .75), 1px 0 rgba(40, 200, 255, .75), 0 0 8px rgba(200, 235, 225, .35); }
+  .v3 .title  { top: 45px; font-size: 24px; line-height: 26px; }
+  .v3 .artist { top: 70px; font-size: 18px; line-height: 20px; color: color-mix(in srgb, var(--accent) 45%, #e6efeb); }
+  .v3 .osd { display: flex; justify-content: space-between; align-items: center; position: absolute; left: 122px; top: 29px; width: 236px;
+    font: 16px/16px "VT323", monospace; color: #b9c6c0; text-shadow: 0 0 6px rgba(200, 235, 225, .4); }
+  .osd b { font-weight: 400; } .osd b::before { content: ""; display: inline-block; width: 8px; height: 9px; margin-right: 6px; background: currentColor;
+    clip-path: polygon(0 0, 25% 0, 25% 12%, 50% 12%, 50% 25%, 75% 25%, 75% 38%, 100% 38%, 100% 62%, 75% 62%, 75% 75%, 50% 75%, 50% 88%, 25% 88%, 25% 100%, 0 100%); }
+  .osd.pause b::before { clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%); }
+  .v3 .bar { display: block; position: absolute; left: 122px; top: 93px; width: 234px; height: 6px;
+    background: repeating-linear-gradient(90deg, rgba(220, 235, 230, .16) 0 6px, transparent 6px 8px); }
+  .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff) 0 6px, transparent 6px 8px); }
+  .v3 .swap .osd { opacity: 0; }
+  /* ?qrzoom>1: телевізор ховається, а навколо збільшеної плитки лишається квадратна рамка */
+  .v3 .pad { display: block; left: 32px; top: 22px; width: 88px; height: 88px; border-radius: 3px; background: #0b0c0b;
+    border: 6px solid; border-color: #1d1d1b #3a3c40 #45453f #242422; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .v3.zoomed #root.flip :is(.tv, .glass, .osd, .bar) { opacity: 0; }
+  .v3 .badge { transform-origin: 32px 110px; }
+  .v3.right .lay { transform: translateX(56px); }
+  .v3.top .lay { top: 8px; }
+  .v3.mid .lay { transform: translateY(12px); }
+  .v3.mid.right .lay { transform: translate(56px, 12px); }
+  .v3.right .badge { transform-origin: 120px 110px; }
+  .v3.top .badge { transform-origin: 32px 22px; } .v3.top.right .badge { transform-origin: 120px 22px; }
+  .v3.mid .badge { transform-origin: 32px 66px; } .v3.mid.right .badge { transform-origin: 120px 66px; }
+
   @media (prefers-reduced-motion: reduce) {
+    .noise, .glass::after { animation: none !important; }
     #root, .face, .txt, .badge, .panel, .pad { transition: none; }
   }
 </style>
@@ -211,6 +283,24 @@
   <div class="stage"><div class="glow"><i></i><i></i></div></div>
   <div class="lay">
     <div class="panel"></div>
+    <div class="tv">
+      <svg width="372" height="116" viewBox="0 0 372 116" aria-hidden="true">
+        <defs>
+          <linearGradient id="tvb" x2="0" y2="1"><stop offset="0" stop-color="#24241f"/><stop offset="1" stop-color="#1a1a18"/></linearGradient>
+          <linearGradient id="tvd" x2="0" y2="1"><stop offset="0" stop-color="#34352f"/><stop offset="1" stop-color="#54554f"/></linearGradient>
+          <linearGradient id="tvr"><stop offset="0" stop-color="#25272b"/><stop offset="1" stop-color="#454a52"/></linearGradient>
+        </defs>
+        <rect width="372" height="116" rx="7" fill="url(#tvb)"/>
+        <rect x=".5" y=".5" width="371" height="115" rx="6.5" fill="none" stroke="#fff" stroke-opacity=".1"/>
+        <path d="M5 5H367L346 24H26Z" fill="#11110f"/><path d="M5 5L26 24V92L5 111Z" fill="#23221f"/>
+        <path d="M367 5V111L346 92V24Z" fill="url(#tvr)"/><path d="M5 111L26 92H346L367 111Z" fill="url(#tvd)"/>
+        <rect x="4.5" y="4.5" width="363" height="107" rx="2" fill="none" stroke="#000" stroke-opacity=".7"/>
+        <path d="M5 111.8H367" stroke="#8a8b82" stroke-opacity=".45"/>
+        <path d="M20 15Q186 7 352 15Q358 16 359 23Q365 58 359 93Q358 100 352 101Q186 109 20 101Q14 100 13 93Q7 58 13 23Q14 16 20 15Z" fill="#050505" stroke="#050505" stroke-width="5"/>
+      </svg>
+      <div class="crt"><i class="amb"></i><i class="dim"></i><i class="room"></i><i class="noise"></i></div>
+    </div>
+    <div class="glass"></div>
     <div class="badge">
       <div class="pad"></div>
       <div class="tile"></div>
@@ -223,6 +313,8 @@
               d="M62 40H88A12 12 0 0 1 100 52V104A12 12 0 0 1 88 116H36A12 12 0 0 1 24 104V52A12 12 0 0 1 36 40H62"/>
       </svg>
     </div>
+    <div class="osd" id="osd"><b>PLAY</b><span></span></div>
+    <div class="bar"><i id="bar"></i></div>
     <div class="txt title" id="title"><span class="in"></span></div>
     <div class="txt artist" id="artist"><span class="in"></span></div>
   </div>
@@ -232,9 +324,10 @@
   /*
     Усі налаштування можна задати в панелі керування (/panel) — вони зберігаються на сервері й
     підхоплюються віджетом без перезавантаження. Параметр в URL переважає панель.
-      ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2»
+      ?ver=2          версія вигляду: 1 — стара, 2 — макет «player cover v2», 3 — «Ретро» (старий телевізор)
       ?contrast=1     лише для v2: контрастна версія на затемненій картці (макет «player cover v2.1»)
       ?flow=1         лише для контрастної: світіння плаває по картці й переливається; ?flowspeed=1 — швидкість (0.2–4)
+      ?vhs=1          лише для ретро: рухомі перешкоди на екрані; 0 — вимкнути
       ?pos=bl         розташування: bl, br, tl, tr, ml, mr (низ/верх/середина + ліво/право).
                       Для всього, крім bl, джерело в OBS — 1920×1080 на весь екран
       ?scale=1.3333   масштаб (макет 1920×1080; для полотна 2560×1440 — 1.3333)
@@ -254,7 +347,7 @@
       ?demo=1         показувати приклад треку, коли нічого не грає (для попереднього перегляду)
   */
   const q = new URLSearchParams(location.search);
-  const DEF = { ver: 1, contrast: 0, flow: 0, flowspeed: 1, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
+  const DEF = { ver: 1, contrast: 0, flow: 0, flowspeed: 1, vhs: 1, pos: "bl", scale: 1, cover: 12, qr: null, qrsize: 52, qrzoom: 1, color: "avg",
                 shade: 0, glow: null, panel: null, radius: 22, speed: 38 };
   const POS = ["bl", "br", "tl", "tr", "ml", "mr"];
   let cfg = {};                                          // налаштування з панелі керування (приходять у /now → cfg)
@@ -268,13 +361,30 @@
   const coverSeconds = () => Math.max(2, num("cover") || 12);
   if (q.get("bg")) document.documentElement.style.background = q.get("bg");
 
+  // шум для ретро-версії малюється один раз у картинку, далі рухається лише її позиція (без навантаження на OBS)
+  let noiseReady = false;
+  function makeNoise() {
+    noiseReady = true;
+    const c = document.createElement("canvas"), W = c.width = 192, H = c.height = 192, x = c.getContext("2d"), im = x.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      const v = Math.random() ** 2 * 255;
+      im.data.set([v * .92, v, v * .97, 255], i * 4);
+    }
+    x.putImageData(im, 0, 0);
+    document.documentElement.style.setProperty("--noise", `url(${c.toDataURL()})`);
+  }
+  const clock = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
   // застосовує вигляд: URL → панель → перемикачі трея (srv) → типові значення
   function applyLook(srv = {}) {
     const d = document.documentElement, st = (k, v) => d.style.setProperty(k, v);
-    const vs = String(opt("ver"));
-    ver = vs === "2.1" || vs === "2" ? 2 : 1;                       // 2.1 — старе позначення «v2 + контрастна»
+    const vs = String(opt("ver")), was = ver;
+    ver = vs === "3" ? 3 : vs === "2.1" || vs === "2" ? 2 : 1;                       // 2.1 — старе позначення «v2 + контрастна»
     const contrast = ver === 2 && (vs === "2.1" || ["1", "true"].includes(String(opt("contrast"))));
     d.classList.toggle("v2", ver === 2);
+    if (d.classList.toggle("v3", ver === 3) && !noiseReady) makeNoise();
+    d.classList.toggle("vhs", ver === 3 && !["0", "false"].includes(String(opt("vhs"))));
+    if (ver !== was) { fit($("title")); fit($("artist")); }          // ширина й шрифт тексту у версій різні
     d.classList.toggle("v21", contrast);
     d.classList.toggle("flow", contrast && ["1", "true"].includes(String(opt("flow"))));
     st("--fs", clamp(num("flowspeed") || 1, 0.2, 4));
@@ -514,7 +624,12 @@
       let pos = track.position;
       if (track.playing) pos += (performance.now() - syncedAt) / 1000;
       const f = Math.max(0, Math.min(1, pos / track.duration));
-      if (ver === 2) {
+      if (ver === 3) {
+        const osd = $("osd"), time = clock(Math.min(pos, track.duration)) + " / " + clock(track.duration);
+        if (osd.lastChild.textContent !== time) osd.lastChild.textContent = time;
+        if (osd.classList.toggle("pause", !track.playing) !== (osd.firstChild.textContent === "PAUSE")) osd.firstChild.textContent = track.playing ? "PLAY" : "PAUSE";
+        $("bar").style.width = Math.round(f * 29.25) * 8 + "px";      // смуга росте цілими поділками
+      } else if (ver === 2) {
         // v2: прогрес від верхнього центру, решта контуру — темна доріжка; обидва проміжки між ними однакові (G)
         const G = 3.35, p = f * (100 - 2 * G), rest = 100 - 2 * G - p;
         prog.setAttribute("stroke-dasharray", `${p} 200`);
