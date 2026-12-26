@@ -220,12 +220,15 @@
   .v3 .face { left: 53px; top: 80px; width: 67px; height: 67px; border-radius: 0; }
   .v3 .face.cover { background-color: #99a67e; background-blend-mode: luminosity; }
   .v3 .face.vid { filter: grayscale(1); mix-blend-mode: luminosity; }
+  .v3 .face.cover, .v3 .face.qr { box-shadow: 2px 2px 0 rgba(19, 28, 0, .25); }      /* тінь LCD: чітка, зсув 2 px, як у макеті */
   .v3 .face.qr { background: #c6d5a6; }
   .v3 .face.qr svg { left: calc((67px - var(--qr)) / 2); top: calc((67px - var(--qr)) / 2); }
 
   /* «чорнило» LCD: чорне в режимі overlay, тож крізь нього видно зелений екран і відблиск скла */
   .v3 .txt, .v3 .osd, .v3 .bar { color: #000; mix-blend-mode: overlay; }
-  .v3 .txt { left: 132px; width: 289px; font-family: "Press Start 2P", "Courier New", monospace; font-weight: 400; text-shadow: none; }
+  .v3 .txt, .v3 .osd { text-shadow: 2px 2px 0 rgba(0, 0, 0, .25); }
+  .v3 .bar { filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .25)); }
+  .v3 .txt { left: 132px; width: 289px; font-family: "Press Start 2P", "Courier New", monospace; font-weight: 400; }
   .v3 .title  { top: 85px;  font-size: 16px; line-height: 18px; }
   .v3 .artist { top: 109px; font-size: 12px; line-height: 14px; }
   .v3 .osd { display: block; position: absolute; right: 61px; top: 133px; font: 8px/9px "Press Start 2P", monospace; white-space: nowrap; }
