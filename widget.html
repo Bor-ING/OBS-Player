@@ -216,21 +216,19 @@
     background: radial-gradient(circle, #5a2320 0 4px, #8d857b 5px, transparent 7px); }
   .dev.pause i { opacity: 1; }
 
-  /* обкладинка в кольорі екрана: від неї лишається тільки світлота */
-  .v3 .face { left: 53px; top: 80px; width: 67px; height: 67px; border-radius: 3px; }
-  .v3 .face.cover { background-color: #8fa368; background-blend-mode: luminosity; }
-  .v3 .face.vid { filter: grayscale(1); mix-blend-mode: luminosity; }
+  /* макет v2: обкладинка кольорова, квадратна, без заокруглення */
+  .v3 .face { left: 53px; top: 80px; width: 67px; height: 67px; border-radius: 0; }
   .v3 .face.qr { background: #c6d5a6; }
   .v3 .face.qr svg { left: calc((67px - var(--qr)) / 2); top: calc((67px - var(--qr)) / 2); }
 
-  /* «чорнило» LCD: темно-зелене, як у макеті */
-  .v3 .txt, .v3 .osd { color: #253025; }
+  /* «чорнило» LCD: чорне в режимі overlay, тож крізь нього видно зелений екран і відблиск скла */
+  .v3 .txt, .v3 .osd, .v3 .bar { color: #000; mix-blend-mode: overlay; }
   .v3 .txt { left: 132px; width: 289px; font-family: "Press Start 2P", "Courier New", monospace; font-weight: 400; text-shadow: none; }
   .v3 .title  { top: 85px;  font-size: 16px; line-height: 18px; }
   .v3 .artist { top: 109px; font-size: 12px; line-height: 14px; }
   .v3 .osd { display: block; position: absolute; right: 61px; top: 133px; font: 8px/9px "Press Start 2P", monospace; white-space: nowrap; }
-  .v3 .bar { display: block; position: absolute; left: 132px; top: 133px; width: 172px; height: 9px; border: 1px solid #253025; }
-  .bar i { display: block; height: 100%; width: 0; background: #253025; }
+  .v3 .bar { display: block; position: absolute; left: 132px; top: 134px; width: 172px; height: 6px; border: 1px solid; }
+  .bar i { display: block; height: 100%; width: 0; background: currentColor; }
   .v3 .osd, .v3 .bar, .v3 .bar i { transition: opacity .3s; } .v3 .swap .osd, .v3 .swap .bar i { opacity: 0; }
 
   /* ?qrzoom>1: плитка з QR росте поверх плеєра й не виходить за межі джерела */
