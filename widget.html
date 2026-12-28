@@ -371,23 +371,14 @@
   @keyframes wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -3px -3px 0); } }
   @keyframes erase { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 0 100% 0); } }
 
-  /* зміна пісні в «Ретро»: натискається FF, стрілки «>>>» біжать екраном і змітають стару пісню, хом'як підстрибує, нова малюється.
-     Край стирання йде разом зі стрілками (≈808 px/с), тому затримки залежать від того, де елемент стоїть на екрані */
-  .skip { display: none; }
-  .v3 .skip { display: block; position: absolute; left: 39px; top: 65px; width: 404px; height: 96px; overflow: hidden; mix-blend-mode: overlay; }
-  .skip span { position: absolute; left: 0; top: 36px; color: #000; text-shadow: 2px 2px 0 rgba(0, 0, 0, .25); font: 24px/26px "Press Start 2P", "Courier New", monospace; transform: translateX(-80px); }
-  .v3 #root.leave .skip span { animation: skip .59s steps(59) both; }
-  @keyframes skip { from { transform: translateX(-74px); } to { transform: translateX(404px); } }
-  .v3 #root.leave :is(.face.cover, .face.vid) { animation: sweep .083s .017s steps(8) forwards; }
-  .v3 #root.leave .txt { animation: sweep .358s .115s steps(36) forwards; }
-  .v3 #root.leave .bar { animation: sweep .213s .115s steps(21) forwards; }
-  .v3 #root.leave .osd { animation: sweep .13s .344s steps(13) forwards; }
-  @keyframes sweep { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 -3px -3px calc(100% + 3px)); } }
-  .v3 #root.enter :is(.face.cover, .face.vid) { animation: draw .32s steps(8) backwards; }
-  .v3 #root.enter .title  { animation: wipe .36s .06s steps(16) backwards; }
-  .v3 #root.enter .artist { animation: wipe .36s .18s steps(16) backwards; }
-  .v3 #root.enter .bar    { animation: wipe .3s .3s steps(12) backwards; }
-  .v3 #root.enter .osd    { animation: wipe .25s .4s steps(8) backwards; }
+  /* зміна пісні в «Ретро»: натискається FF (назад — REW), хом'як підстрибує, текст переписується по літері з курсором-блоком,
+     обкладинка розсипається на великі пікселі, вони по одному стають новою, і та набирає різкості (див. changeRetro) */
+  .cur { display: inline-block; width: 1em; height: 1em; vertical-align: top; background: currentColor; }
+  .v3 .txt.rewrite .in { white-space: pre; }
+  .morph { display: none; }
+  .v3 .morphing .morph { display: block; background: none; filter: grayscale(1); mix-blend-mode: overlay; box-shadow: 2px 2px 0 rgba(0, 0, 0, .25); transition: none; }
+  .v3 .morphing .cover { visibility: hidden; }
+  .v3 .morphing .bar i { transition: width .6s steps(24); }
   .v3 #root.leave .pet    { animation: petskip .7s; }
   .v3 #root.leave .nopet  { animation: underskip .7s; }
   .v3 #root.enter :is(.pet, .nopet) { animation: none; }
@@ -403,17 +394,7 @@
   .v3 #root.leave .ff { animation: press .26s; }
   @keyframes press { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
 
-  /* назад: натискається REW, стрілки «<<<» біжать праворуч-ліворуч, нова пісня малюється справа наліво */
   .back .ff { left: 317px; }
-  .v3 #root.leave.back .skip span { animation-name: skipback; }
-  @keyframes skipback { from { transform: translateX(404px); } to { transform: translateX(-74px); } }
-  .v3 #root.leave.back :is(.face.cover, .face.vid) { animation: sweepback .083s .4s steps(8) forwards; }
-  .v3 #root.leave.back .txt { animation: sweepback .358s .027s steps(36) forwards; }
-  .v3 #root.leave.back .bar { animation: sweepback .213s .172s steps(21) forwards; }
-  .v3 #root.leave.back .osd { animation: sweepback .13s .027s steps(13) forwards; }
-  @keyframes sweepback { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 calc(100% + 3px) -3px 0); } }
-  .v3 #root.enter.back :is(.txt, .bar, .osd) { animation-name: wipeback; }
-  @keyframes wipeback { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 -3px -3px 0); } }
   .v3 #root.leave.back .pet { animation-name: petskipback; }
   @keyframes petskipback {
     0%, 100% { opacity: 1; transform: none; }
@@ -448,6 +429,7 @@
       <div class="pad"></div>
       <div class="tile"></div>
       <div class="face cover" id="cover"></div>
+      <canvas class="face morph" id="morph" width="134" height="134"></canvas>
       <video class="face vid" id="clip" muted loop playsinline autoplay></video>
       <div class="face qr" id="qr"></div>
       <svg class="ring" viewBox="0 0 460 140">
@@ -458,7 +440,6 @@
     </div>
     <div class="msg hi"><span>HELLO!</span></div>
     <div class="msg bye"><span>BYE-BYE!</span></div>
-    <div class="skip"><span id="skip">&gt;&gt;&gt;</span></div>
     <div class="osd" id="osd"></div>
     <div class="bar"><i id="bar"></i></div>
     <div class="txt title" id="title"><span class="in"></span></div>
@@ -693,7 +674,15 @@
   }
 
   let changeId = 0;                                      // номер останньої зміни пісні: повільна попередня не перезапише новішу
+  let coverImg = null;                                   // картинка обкладинки, що зараз на екрані: з неї починається перетворення
+  const loadImg = (src) => new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve(img); img.onerror = () => resolve(null);
+    img.crossOrigin = "anonymous"; img.src = src;
+  });
   async function applyTrack(t, id = changeId) {
+    loadImg(t.cover).then((img) => { if (id === changeId) coverImg = img; });
     setText("title", t.title || "Без назви");
     setText("artist", t.artist || "");
     $("cover").style.backgroundImage = t.cover ? `url("${t.cover}")` : "none";
@@ -712,7 +701,7 @@
   function show() {
     quietAt = 0;
     if (root.classList.contains("on")) return;
-    root.classList.remove("out", "flip", "leave", "enter");
+    root.classList.remove("out", "flip", "leave", "enter", "morphing");
     root.classList.add("on");
     if (ver === 3) setTimeout(() => { fit($("title")); fit($("artist")); }, 2400);   // прокрутка довгої назви — від моменту, коли її видно
   }
@@ -734,12 +723,84 @@
     at = played.length - 1;
     return false;
   }
+
+  // «Ретро»: переписує рядок по літері. Далі курсора ще старий текст, позаду — вже новий (назад — справа наліво)
+  async function rewrite(box, text, ms, back, id) {
+    const inner = box.firstElementChild, size = parseFloat(getComputedStyle(box).fontSize), fits = Math.floor(box.clientWidth / size);
+    const old = inner.firstElementChild?.textContent || "";
+    const shift = Math.round(-new DOMMatrix(getComputedStyle(inner).transform).e / size);   // довга назва могла вже від'їхати
+    const from = (shift > 0 ? old + "   " + old : old).slice(Math.max(0, shift), Math.max(0, shift) + fits);
+    const to = text.slice(0, fits), n = Math.max(from.length, to.length), a = from.padEnd(n), b = to.padEnd(n);
+    const line = document.createElement("span"), cur = Object.assign(document.createElement("i"), { className: "cur" });
+    inner.replaceChildren(line);
+    fit(box);                                            // спиняє прокрутку старого тексту
+    box.classList.add("rewrite");
+    const t0 = performance.now();
+    for (let i = 0; i <= n && id === changeId; i = Math.min(n + 1, Math.max(i + 1, Math.round((performance.now() - t0) / ms * n)))) {
+      const c = back ? n - 1 - i : i;                    // де зараз курсор
+      if (i === n) line.textContent = b;
+      else if (back) line.replaceChildren(a.slice(0, c), cur, b.slice(c + 1));
+      else line.replaceChildren(b.slice(0, c), cur, a.slice(c + 1));
+      await sleep(ms / n);
+    }
+    box.classList.remove("rewrite");
+  }
+  // «Ретро»: стара обкладинка грубішає до 8×8 пікселів, вони хвилею по одному стають новими, далі нова набирає різкості
+  const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+                 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+  async function morphCover(from, to, ms, back, id) {
+    const cv = $("morph"), ctx = cv.getContext("2d"), S = cv.width;
+    const mosaic = (img, n) => {                         // картинка, стиснута до n×n (як background-size: cover)
+      const c = document.createElement("canvas"); c.width = c.height = n;
+      if (img) {
+        const m = Math.min(img.naturalWidth, img.naturalHeight) || 1, x = c.getContext("2d");
+        x.imageSmoothingQuality = "high";
+        x.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, n, n);
+      }
+      return c;
+    };
+    const FINE = [67, 34, 17, 8], olds = FINE.map((n) => mosaic(from, n)), news = FINE.map((n) => mosaic(to, n)), full = mosaic(to, S);
+    const put = (c) => { ctx.clearRect(0, 0, S, S); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, S, S); };
+    const order = (x, y) => ((back ? 7 - x : x) + y) / 14 * .65 + BAYER[y * 8 + x] / 64 * .35;
+    put(mosaic(from, S));
+    root.classList.add("morphing");
+    const t0 = performance.now();
+    for (let p = 0; p < 1 && id === changeId; p = (performance.now() - t0) / ms) {
+      if (p < .28) put(olds[Math.floor(p / .28 * 4)]);
+      else if (p < .7) {
+        const q = (p - .28) / .42, c = S / 8;
+        put(olds[3]);
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+          if (order(x, y) <= q) { ctx.clearRect(x * c, y * c, c, c); ctx.drawImage(news[3], x, y, 1, 1, x * c, y * c, c, c); }
+      } else put(news[3 - Math.floor((p - .7) / .3 * 4)]);
+      await sleep(33);
+    }
+    if (id === changeId) put(full);
+  }
+  async function changeRetro(t, id, back) {
+    const [img] = await Promise.race([Promise.all([loadImg(t.cover), sleep(120)]), sleep(2000).then(() => [null])]);   // FF натиснулась, вантажиться обкладинка
+    if (id !== changeId) return;
+    const old = coverImg;
+    coverImg = img;
+    track = t; syncedAt = performance.now();             // час і смуга прогресу переходять на нову пісню разом із текстом
+    await Promise.all([
+      morphCover(old, img, 850, back, id),
+      rewrite($("title"), t.title || "Без назви", 650, back, id),
+      sleep(120).then(() => id === changeId && rewrite($("artist"), t.artist || "", 600, back, id)),
+    ]);
+    if (id !== changeId) return;
+    await applyTrack(t, id);
+    if (id !== changeId) return;
+    root.classList.remove("leave", "morphing");
+    root.classList.add("enter");
+  }
   async function changeTrack(t, id, back) {
+    if (REDUCED) return applyTrack(t, id);
     root.classList.toggle("back", back);
-    $("skip").textContent = back ? "<<<" : ">>>";
     root.classList.remove("enter", "flip");
     root.classList.add("leave");
-    await Promise.all([sleep(REDUCED ? 0 : ver === 3 ? 620 : 300), t.cover && Promise.race([accentFrom(t.cover), sleep(2000)])]);
+    if (ver === 3) return changeRetro(t, id, back);
+    await Promise.all([sleep(300), t.cover && Promise.race([accentFrom(t.cover), sleep(2000)])]);
     if (id !== changeId) return;
     await applyTrack(t, id);
     if (id !== changeId) return;
@@ -779,7 +840,7 @@
           const id = ++changeId, back = goesBack(t);
           // та сама пісня (змінився спосіб добору кольору, уточнилась тривалість) або віджет сховано — без анімації
           const other = track && root.classList.contains("on") && (t.title !== track.title || t.artist !== track.artist);
-          try { await (other ? changeTrack(t, id, back) : applyTrack(t, id)); } catch (e) { console.warn("track:", e); root.classList.remove("leave"); }
+          try { await (other ? changeTrack(t, id, back) : applyTrack(t, id)); } catch (e) { console.warn("track:", e); root.classList.remove("leave", "morphing"); }
           if (id !== changeId) return;                          // поки вантажилось, пісня знову змінилась або музику вимкнули
         } else if (t.cover && !track?.cover) {
           try { await applyTrack(t); } catch (e) { console.warn("track:", e); }   // обкладинка підвантажилась із запізненням
