@@ -126,7 +126,34 @@
   }
   .title  { top: 51px;   font-size: 20px; line-height: 28px;   font-weight: 500; color: #fff; }
   .artist { top: 83.2px; font-size: 16px; line-height: 22.4px; font-weight: 400; color: #fff; }
-  .swap .txt { opacity: 0; }
+
+  /* ---- зміна пісні: .leave — стара йде, .enter — нова з'являється (лишається до наступної зміни).
+     Обкладинка перевертається, як картка, текст від'їжджає ліворуч і приїжджає справа, колір перетікає. У «Ретро» — своя сцена нижче */
+  @property --accent { syntax: "<color>"; inherits: true; initial-value: #3D6058; }
+  html { transition: --accent .7s ease; }
+  html:not(.v3) #root.leave :is(.face.cover, .face.vid) { animation: turnout .28s ease-in forwards; }
+  html:not(.v3) #root.enter :is(.face.cover, .face.vid) { animation: turnin .45s cubic-bezier(.2, .8, .3, 1.2) backwards; }
+  html:not(.v3) #root.leave .txt  { animation: textout .24s ease-in forwards; }
+  html:not(.v3) #root.enter .txt  { animation: textin .45s .06s cubic-bezier(.2, .8, .3, 1) backwards; }
+  html:not(.v3) #root:is(.leave, .enter) .artist { animation-delay: .05s; }
+  html:not(.v3) #root.enter .artist { animation-delay: .15s; }
+  html:not(.v3) #root.leave .prog { animation: progout .25s forwards; }
+  html:not(.v3) #root.enter .prog { animation: progin .4s .1s backwards; }
+  /* .back — перемкнули на попередню пісню: те саме в інший бік */
+  html:not(.v3) #root.leave.back :is(.face.cover, .face.vid) { animation-name: turnoutback; }
+  html:not(.v3) #root.enter.back :is(.face.cover, .face.vid) { animation-name: turninback; }
+  html:not(.v3) #root.leave.back .txt { animation-name: textoutback; }
+  html:not(.v3) #root.enter.back .txt { animation-name: textinback; }
+  @keyframes turnoutback { to { transform: perspective(220px) rotateY(-90deg); } }
+  @keyframes turninback  { from { transform: perspective(220px) rotateY(90deg); } }
+  @keyframes textoutback { to { opacity: 0; transform: translateX(22px); } }
+  @keyframes textinback  { from { opacity: 0; transform: translateX(-16px); } }
+  @keyframes turnout { to { transform: perspective(220px) rotateY(90deg); } }
+  @keyframes turnin  { from { transform: perspective(220px) rotateY(-90deg); } }
+  @keyframes textout { to { opacity: 0; transform: translateX(-16px); } }
+  @keyframes textin  { from { opacity: 0; transform: translateX(22px); } }
+  @keyframes progout { to { opacity: 0; } }
+  @keyframes progin  { from { opacity: 0; } }
 
   /* ---- версія 2 (макет «player cover v2»): без скляної плитки, кільце з двох частин із проміжками */
   .v2 .tile { display: none; }
@@ -243,7 +270,7 @@
   .v3 .osd { display: block; position: absolute; right: 61px; top: 133px; font: 8px/9px "Press Start 2P", monospace; white-space: nowrap; }
   .v3 .bar { display: block; position: absolute; left: 132px; top: 134px; width: 172px; height: 6px; border: 1px solid; }
   .bar i { display: block; height: 100%; width: 0; background: currentColor; }
-  .v3 .osd, .v3 .bar, .v3 .bar i { transition: opacity .3s; } .v3 .swap .osd, .v3 .swap .bar i { opacity: 0; }
+  .v3 .osd, .v3 .bar { transition: opacity .3s; }
 
   /* ---- поява й зникнення «Ретро» (уся сцена на @keyframes, сам #root не їздить).
      Поява: плеєр вистрибує з-за краю, приземляється, хом'як підстрибує, POWER клацає вправо, блимає індикатор, вмикається екран, «HELLO!», далі трек.
@@ -344,6 +371,57 @@
   @keyframes wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -3px -3px 0); } }
   @keyframes erase { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 0 100% 0); } }
 
+  /* зміна пісні в «Ретро»: натискається FF, стрілки «>>>» біжать екраном і змітають стару пісню, хом'як підстрибує, нова малюється.
+     Край стирання йде разом зі стрілками (≈808 px/с), тому затримки залежать від того, де елемент стоїть на екрані */
+  .skip { display: none; }
+  .v3 .skip { display: block; position: absolute; left: 39px; top: 65px; width: 404px; height: 96px; overflow: hidden; mix-blend-mode: overlay; }
+  .skip span { position: absolute; left: 0; top: 36px; color: #000; text-shadow: 2px 2px 0 rgba(0, 0, 0, .25); font: 24px/26px "Press Start 2P", "Courier New", monospace; transform: translateX(-80px); }
+  .v3 #root.leave .skip span { animation: skip .59s steps(59) both; }
+  @keyframes skip { from { transform: translateX(-74px); } to { transform: translateX(404px); } }
+  .v3 #root.leave :is(.face.cover, .face.vid) { animation: sweep .083s .017s steps(8) forwards; }
+  .v3 #root.leave .txt { animation: sweep .358s .115s steps(36) forwards; }
+  .v3 #root.leave .bar { animation: sweep .213s .115s steps(21) forwards; }
+  .v3 #root.leave .osd { animation: sweep .13s .344s steps(13) forwards; }
+  @keyframes sweep { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 -3px -3px calc(100% + 3px)); } }
+  .v3 #root.enter :is(.face.cover, .face.vid) { animation: draw .32s steps(8) backwards; }
+  .v3 #root.enter .title  { animation: wipe .36s .06s steps(16) backwards; }
+  .v3 #root.enter .artist { animation: wipe .36s .18s steps(16) backwards; }
+  .v3 #root.enter .bar    { animation: wipe .3s .3s steps(12) backwards; }
+  .v3 #root.enter .osd    { animation: wipe .25s .4s steps(8) backwards; }
+  .v3 #root.leave .pet    { animation: petskip .7s; }
+  .v3 #root.leave .nopet  { animation: underskip .7s; }
+  .v3 #root.enter :is(.pet, .nopet) { animation: none; }
+  @keyframes underskip { 0%, 100% { opacity: 1; } }
+  @keyframes petskip {
+    0%, 100% { opacity: 1; transform: none; }
+    30% { opacity: 1; transform: translate(5px, -11px) scale(1.12, 1.18) rotate(9deg); }
+    60% { opacity: 1; transform: translateX(3px) scale(1.14, 1.04) rotate(4deg); }
+    80% { opacity: 1; transform: scale(1.03) rotate(-3deg); }
+  }
+  /* кнопка FF притискається */
+  .ff { position: absolute; left: 350px; top: 186px; width: 26px; height: 21.5px; border-radius: 3px; background: rgba(0, 0, 0, .42); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .6); opacity: 0; }
+  .v3 #root.leave .ff { animation: press .26s; }
+  @keyframes press { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+
+  /* назад: натискається REW, стрілки «<<<» біжать праворуч-ліворуч, нова пісня малюється справа наліво */
+  .back .ff { left: 317px; }
+  .v3 #root.leave.back .skip span { animation-name: skipback; }
+  @keyframes skipback { from { transform: translateX(404px); } to { transform: translateX(-74px); } }
+  .v3 #root.leave.back :is(.face.cover, .face.vid) { animation: sweepback .083s .4s steps(8) forwards; }
+  .v3 #root.leave.back .txt { animation: sweepback .358s .027s steps(36) forwards; }
+  .v3 #root.leave.back .bar { animation: sweepback .213s .172s steps(21) forwards; }
+  .v3 #root.leave.back .osd { animation: sweepback .13s .027s steps(13) forwards; }
+  @keyframes sweepback { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 calc(100% + 3px) -3px 0); } }
+  .v3 #root.enter.back :is(.txt, .bar, .osd) { animation-name: wipeback; }
+  @keyframes wipeback { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 -3px -3px 0); } }
+  .v3 #root.leave.back .pet { animation-name: petskipback; }
+  @keyframes petskipback {
+    0%, 100% { opacity: 1; transform: none; }
+    30% { opacity: 1; transform: translate(-4px, -11px) scale(1.12, 1.18) rotate(-9deg); }
+    60% { opacity: 1; transform: translateX(-2px) scale(1.14, 1.04) rotate(-4deg); }
+    80% { opacity: 1; transform: scale(1.03) rotate(3deg); }
+  }
+
   /* ?qrzoom>1: плитка з QR росте поверх плеєра й не виходить за межі джерела */
   /* масштабуємо QR і рамку, а не весь .badge: інакше обкладинка на час анімації випадала б із накладення */
   .v3 .flip .badge { transform: none; }
@@ -355,7 +433,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     #root.on, #root.out, .face, .txt, .badge, .panel, .pad { transition: none; }
-    .v3 #root, .v3 #root * { animation: none !important; transition: none !important; }
+    html { transition: none; }
+    #root:is(.leave, .enter) *, .v3 #root, .v3 #root * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
@@ -379,6 +458,7 @@
     </div>
     <div class="msg hi"><span>HELLO!</span></div>
     <div class="msg bye"><span>BYE-BYE!</span></div>
+    <div class="skip"><span id="skip">&gt;&gt;&gt;</span></div>
     <div class="osd" id="osd"></div>
     <div class="bar"><i id="bar"></i></div>
     <div class="txt title" id="title"><span class="in"></span></div>
@@ -483,7 +563,7 @@
   let track = null, syncedAt = 0, lastKey = "", lastOk = 0;
   applyLook();
   // «Ретро»: рухома копія наліпки з хом'яком і накладка вимкненого екрана (картинки вже є в сторінці, тож лише клонуємо)
-  for (const c of ["nopet", "slot", "knob"]) $("dev").append(Object.assign(document.createElement("div"), { className: c }));
+  for (const c of ["nopet", "slot", "knob", "ff"]) $("dev").append(Object.assign(document.createElement("div"), { className: c }));
   for (const img of [...$("dev").querySelectorAll("img")]) { const c = img.cloneNode(); c.classList.add("pet"); $("dev").append(c); }
   $("dev").append(Object.assign(document.createElement("div"), { className: "lcd" }));
 
@@ -612,11 +692,13 @@
     box.innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${p}" fill="${color}"/></svg>`;
   }
 
-  async function applyTrack(t) {
+  let changeId = 0;                                      // номер останньої зміни пісні: повільна попередня не перезапише новішу
+  async function applyTrack(t, id = changeId) {
     setText("title", t.title || "Без назви");
     setText("artist", t.artist || "");
     $("cover").style.backgroundImage = t.cover ? `url("${t.cover}")` : "none";
     const c = t.cover ? await accentFrom(t.cover) : FALLBACK;
+    if (id !== changeId) return;
     document.documentElement.style.setProperty("--accent", css(c));
     // пряме посилання на трек, якщо сервер його знайшов; інакше пошук у Spotify
     const link = t.link || searchLink(t.title || "", t.artist || "");
@@ -630,22 +712,48 @@
   function show() {
     quietAt = 0;
     if (root.classList.contains("on")) return;
-    root.classList.remove("out", "flip");
+    root.classList.remove("out", "flip", "leave", "enter");
     root.classList.add("on");
     if (ver === 3) setTimeout(() => { fit($("title")); fit($("artist")); }, 2400);   // прокрутка довгої назви — від моменту, коли її видно
   }
   function hide() {
-    if (root.classList.contains("on")) { root.classList.remove("on"); root.classList.add("out"); }
-    track = null;
+    if (root.classList.contains("on")) { root.classList.remove("on", "leave", "enter"); root.classList.add("out"); }
+    track = null; lastKey = ""; changeId++;
+  }
+
+  // зміна пісні: стара йде з екрана, тим часом вантажиться нова обкладинка, тоді з'являється нова
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  // Spotify не каже, у який бік перемкнули, тож пам'ятаємо, що грало: якщо нова пісня — та, що була перед цією, значить назад
+  let played = [], at = -1;
+  function goesBack(t) {
+    const k = t.title + "|" + t.artist;
+    if (played[at] === k) return false;
+    if (at > 0 && played[at - 1] === k) { at--; return true; }
+    if (played[at + 1] === k) { at++; return false; }
+    played = [...played.slice(Math.max(0, at - 98), at + 1), k];
+    at = played.length - 1;
+    return false;
+  }
+  async function changeTrack(t, id, back) {
+    root.classList.toggle("back", back);
+    $("skip").textContent = back ? "<<<" : ">>>";
+    root.classList.remove("enter", "flip");
+    root.classList.add("leave");
+    await Promise.all([sleep(REDUCED ? 0 : ver === 3 ? 620 : 300), t.cover && Promise.race([accentFrom(t.cover), sleep(2000)])]);
+    if (id !== changeId) return;
+    await applyTrack(t, id);
+    if (id !== changeId) return;
+    root.classList.remove("leave");
+    root.classList.add("enter");
   }
 
   async function poll() {
-    let t;
+    let t, got;
     try {
       const r = await fetch(NOW, { cache: "no-store" });
       t = await r.json();
       if (t.error && !t.active) throw new Error(t.error);     // сервер не достукався до Spotify: це збій, а не вимкнена музика
-      lastOk = Date.now();
+      lastOk = Date.now(); got = performance.now();
     } catch (e) {
       if (!DEMO) {                                            // короткий збій не помітний: ховаємо лише після 20 с без відповіді
         if (Date.now() - lastOk > 20000) hide();
@@ -668,17 +776,16 @@
         const key = t.title + "|" + t.artist + "|" + t.duration;
         if (key !== lastKey) {
           lastKey = key;
-          root.classList.add("swap");
-          try {
-            await new Promise((res) => setTimeout(res, 250));
-            await applyTrack(t);
-          } catch (e) { console.warn("track:", e); }
-          finally { root.classList.remove("swap"); }
+          const id = ++changeId, back = goesBack(t);
+          // та сама пісня (змінився спосіб добору кольору, уточнилась тривалість) або віджет сховано — без анімації
+          const other = track && root.classList.contains("on") && (t.title !== track.title || t.artist !== track.artist);
+          try { await (other ? changeTrack(t, id, back) : applyTrack(t, id)); } catch (e) { console.warn("track:", e); root.classList.remove("leave"); }
+          if (id !== changeId) return;                          // поки вантажилось, пісня знову змінилась або музику вимкнули
         } else if (t.cover && !track?.cover) {
           try { await applyTrack(t); } catch (e) { console.warn("track:", e); }   // обкладинка підвантажилась із запізненням
         }
         track = t;
-        syncedAt = performance.now();
+        syncedAt = got ?? performance.now();
         show();
       }
     } catch (e) { console.warn("widget:", e); }
