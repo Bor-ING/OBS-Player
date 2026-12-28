@@ -25,9 +25,15 @@
     width: 460px; height: 300px;
     transform-origin: 0 100%;
     opacity: 0;
-    transition: opacity .5s ease;
+    translate: calc(var(--dx, 0px) * var(--k, 1)) calc(var(--dy, 140px) * var(--k, 1));
   }
-  #root.on { opacity: 1; }
+  /* поява й зникнення: віджет виїжджає з-за найближчого краю екрана (знизу, зверху або збоку) і ховається туди ж.
+     --dx/--dy — куди сховано, --k — масштаб. Перехід є лише в .on і .out, щоб на старті нічого не їздило */
+  #root.on  { opacity: 1; translate: 0 0; transition: translate .8s cubic-bezier(.2, .85, .25, 1), opacity .3s ease; }
+  #root.out { transition: translate .6s cubic-bezier(.6, 0, .85, .3), opacity .25s ease .35s; }
+  .top { --dy: -140px; }
+  .mid { --dy: 0px; --dx: -360px; }
+  .mid.right { --dx: 360px; }
 
   /* світіння біля нижнього краю */
   .glow { position: absolute; inset: 0; filter: blur(50px); }
@@ -239,6 +245,105 @@
   .bar i { display: block; height: 100%; width: 0; background: currentColor; }
   .v3 .osd, .v3 .bar, .v3 .bar i { transition: opacity .3s; } .v3 .swap .osd, .v3 .swap .bar i { opacity: 0; }
 
+  /* ---- поява й зникнення «Ретро» (уся сцена на @keyframes, сам #root не їздить).
+     Поява: плеєр вистрибує з-за краю, приземляється, хом'як підстрибує, POWER клацає вправо, блимає індикатор, вмикається екран, «HELLO!», далі трек.
+     Зникнення: трек стирається, «BYE-BYE!», хом'як махає, POWER клацає вліво, екран гасне, плеєр підстрибує й падає за край */
+  .v3 { --dy: 260px; }
+  .v3.top { --dy: -260px; }
+  .v3.mid { --dy: 0px; --dx: -482px; }
+  .v3.mid.right { --dx: 482px; }
+  .v3 #root { translate: none; }
+  .v3 #root.on { transition: none; }
+  .v3 #root.out { transition: opacity 0s 2.05s; }
+  .v3 .lay { transform-origin: 50% 100%; }
+  .v3 #root.on .lay  { animation: hopin .95s backwards; }
+  .v3 #root.out .lay { animation: hopout .65s 1.35s forwards; }
+  @keyframes hopin {
+    0%   { transform: translate(var(--dx, 0px), var(--dy)) rotate(-7deg); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+    45%  { transform: translate(calc(var(--dx, 0px) * -.02), calc(var(--dy) * -.04)) rotate(1.5deg); animation-timing-function: ease-in; }
+    62%  { transform: rotate(-.8deg) scale(1.015, .96); animation-timing-function: ease-out; }
+    80%  { transform: translateY(-4px) rotate(.4deg) scale(.995, 1.01); animation-timing-function: ease-in; }
+    100% { transform: none; }
+  }
+  @keyframes hopout {
+    0%   { transform: none; animation-timing-function: ease-out; }
+    18%  { transform: scale(1.015, .96); animation-timing-function: ease-out; }
+    42%  { transform: translate(calc(var(--dx, 0px) * -.02), calc(var(--dy) * -.04)) rotate(-1.5deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+    100% { transform: translate(var(--dx, 0px), var(--dy)) rotate(8deg); }
+  }
+
+  /* вимкнений екран (темна накладка на LCD) та індикатор */
+  .lcd { position: absolute; left: 23px; top: 49px; width: 404px; height: 96px; border-radius: 3px; background: #10160e; opacity: 0; }
+  .v3 #root.on .lcd    { animation: lcdon 1.25s .1s backwards; }
+  .v3 #root.out .lcd   { animation: lcdoff .15s 1.2s steps(3) forwards; }
+  .v3 #root.on .dev i  { animation: ledon 1.2s .12s backwards; }
+  .v3 #root.out .dev i { animation: lcdoff .1s 1.2s forwards; }
+  @keyframes lcdon  { 0%, 78% { opacity: .88; } 80%, 84% { opacity: .3; } 86%, 92% { opacity: .75; } 94%, 100% { opacity: 0; } }
+  @keyframes ledon  { 0%, 58% { opacity: 1; } 60%, 68% { opacity: 0; } 70%, 78% { opacity: 1; } 80%, 100% { opacity: 0; } }
+  @keyframes lcdoff { to { opacity: .88; } }
+
+  /* хом'як — вирізана з картинки корпуса наліпка, видна лише під час руху */
+  .v3 .dev .pet { position: absolute; inset: 0; opacity: 0; transform-origin: 46px 220px;
+    clip-path: polygon(14.9px 179.5px, 16.35px 174.5px, 21.35px 170.5px, 26.75px 170.2px, 30.9px 172px, 35.9px 168.5px, 39.5px 167px, 43.85px 167.5px, 50px 164.5px, 55px 163.8px, 60.5px 165.5px, 63.85px 169.5px, 64.5px 174.5px, 63.4px 180.5px, 65.9px 182px, 71.35px 180.8px, 73.65px 183px, 73px 186px, 75.35px 188.8px, 74.25px 191.3px, 76.15px 194.5px, 75.5px 199.5px, 71.35px 207.5px, 71.75px 213px, 70.5px 216.8px, 22.5px 223.2px, 20.5px 221.3px, 20px 212px, 21.75px 209.5px, 21.35px 205.5px, 16.75px 205.5px, 15.5px 203px, 16.5px 200px, 14px 196.3px, 15px 193.5px, 20px 192.5px, 20.5px 189.2px, 16.35px 185.5px); }
+  .v3 #root.on .pet  { animation: pet .9s .6s; }
+  .v3 #root.out .pet { animation: petbye .9s .15s; }   /* інша назва, бо з тією самою анімація не почнеться заново */
+  @keyframes pet {
+    0%, 100% { opacity: 1; transform: none; }
+    20% { opacity: 1; transform: translateY(-9px) scale(1.12, 1.18) rotate(-7deg); }
+    40% { opacity: 1; transform: scale(1.14, 1.06) rotate(7deg); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(-6deg); }
+    80% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  }
+  @keyframes petbye {
+    0%, 100% { opacity: 1; transform: none; }
+    20% { opacity: 1; transform: translateY(-9px) scale(1.12, 1.18) rotate(-7deg); }
+    40% { opacity: 1; transform: scale(1.14, 1.06) rotate(7deg); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(-6deg); }
+    80% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  }
+
+  /* під хом'яком, поки він рухається, — чиста панель без наліпки (інакше видно другу, намальовану на корпусі) */
+  .nopet, .slot, .knob { position: absolute; opacity: 0; background-size: 100% 100%; }
+  .nopet { left: 8px; top: 158.3px; width: 74px; height: 69.7px; background-image: var(--nopet); }
+  .v3 #root.on .nopet  { animation: under .9s .6s; }
+  .v3 #root.out .nopet { animation: underbye .9s .15s; }
+  @keyframes under    { 0%, 100% { opacity: 1; } }
+  @keyframes underbye { 0%, 100% { opacity: 1; } }
+  /* перемикач POWER: клацає вправо, коли плеєр вмикається, і вліво — коли вимикається (на картинці корпуса він справа) */
+  .slot { left: 407px; top: 188.4px; width: 23px; height: 24px; background-image: var(--slot); }
+  .knob { left: 410px; top: 190.9px; width: 16.5px; height: 13.5px; background-image: var(--knob); }
+  .v3 #root.on .slot  { animation: under .85s backwards; }
+  .v3 #root.on .knob  { animation: under .85s backwards, knobon .15s .68s ease-in backwards; }
+  .v3 #root.out .slot { animation: underbye .1s 1.05s forwards; }
+  .v3 #root.out .knob { animation: underbye .1s 1.05s forwards, knoboff .15s 1.05s ease-in forwards; }
+  @keyframes knobon  { from { transform: translateX(-14.5px); } }
+  @keyframes knoboff { to { transform: translateX(-14.5px); } }
+  .v3 { --nopet: url(data:image/webp;base64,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); --slot: url(data:image/webp;base64,UklGRjQBAABXRUJQVlA4ICgBAAAwBwCdASouADAAPiEMhEIhhxgGAIEs4BfCDUn8Mw1I+SRHrWOn6wbemeYza6CQA1rOoLpDGCxvnZrjsYNYcUUYXAAA/trX1t/70mWZFCJ1TNaVTyWdnSOCMycGJYYyGtrP+ORD1rq2lS9ue+vaLF842lvMP8TUVyTOYARhJv7vLKNMVdI4ZDof5wnyQ4pWS+FkJgslC9hyH3Zl9/0WSMkK2oLm3L45bF1SMRoLpDKVKlvmlVAyT5rVjsdE3BWlGKKnrUfEV7//9uES9UipPdJFWSE7XN9tB1tlZv5yXRX61MxO1PokB2JWenjOF2L5z1XhuRM21LDgB38YXin6Fb1HZx38KtrTqvxZzr6Dj3WB3BpL+b8GTzCwBRRv1IlEhABzNDIKCIAAAA==); --knob: url(data:image/webp;base64,UklGRsQBAABXRUJQVlA4WAoAAAAQAAAAIAAAGgAAQUxQSEMAAAABYBtJUpyLA/KHoIgC62fX5UfyIsJA2jYLd/CaEG08wD6AN1qU4xinLPPQMm0AxyBwHCbcz3TEH05oYUJNE3ocL1oAAFZQOCBaAQAAMAYAnQEqIQAbAD4lEIVCIaENVv4ADAEiWkAyJmFIeqiOJJzE4vr0+G7fOto+6w0/GIikEcFqAdKPjAD2v/0eedjgd/+lh/M0vvreN1mv2ya71fFEVtxiig32cMeFC0I9H80UOPqdW9tXyKj5H2wlhytE2SJSq7Vm27k8dlgSUFA/9dn8e2OD1v7xYafnbhF6gdDATu/5s0PtmMe8q658e/iY8w89e8bXdcqiZW2pffE/jQlWPro2UWX+1i/Z8iUQrKalYq3/vioHlOuBSAGNAsuf/UDv4UdwAV+eOgK14WptaP4kTxNJzZmoWHmWK0s/b+j8HT97Rrdu7E9+NqTMBkExz37cx1jx3UfIDfhqGlCC0ztZnUaxBraKtwTbycNvnMS11UajrcQ8jHVoeb9q9I/xM7Lzo/yMHvkGjBC3v/3DT2h0XBicLDoEK6Sr263Z8SZLALb7OuwAAA==); }
+  .v3.dark { --nopet: url(data:image/webp;base64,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); --slot: url(data:image/webp;base64,UklGRuoAAABXRUJQVlA4IN4AAACwBgCdASouADAAPiUOhUIhhjuZgAYAkS0gGhmDyQPWag6bBeLIDOlKDMELUunmA91e5uE9wjdB05RZH65Z8AD+/9L7nXCMA/qNbzQNSRM9xGWCkuYmd47MtY9+8rbREUo/Z6NMsH9znTUW3TXGoiUN+F1OWD2ZT7+jAi/34MiOFhTAIvL0sDmGsiLDQtYm//CIlon/4mC74C9L+tftuD+5w1H0KMe2C4MPs/m7m6slu4BgYLCT1w4dnfwUPw2AhHfSedccX8tHOB502aIOiDMWaJX35JOGRW8fP5dAAAA=); --knob: url(data:image/webp;base64,UklGRmIBAABXRUJQVlA4WAoAAAAQAAAAIAAAGgAAQUxQSEMAAAABYBtJUpyLA/KHoIgC62fX5UfyIsJA2jYLd/CaEG08wD6AN1qU4xinLPPQMm0AxyBwHCbcz3TEH05oYUJNE3ocL1oAAFZQOCD4AAAAMAYAnQEqIQAbAD4pEIdCIaEMBVaqDAFCWkAz6ds8BT/3IgyBQsJPHnkuolsBP/smTTbNVhBA8TXDAAD+/qr2VXV0G75fu4/yexe05nBJZTw9oe68oPar/v3cC4iwX98tDt1MN6TYg4f69XF5bjdxV3u7l+jQU/BxveSjeT/sMb/DDtZj7wP5Jor+us4hoOn6+Qj3L6IhWqhsdPH4w2WqXAhrA5/dNo6Scf47OzYUyUNW+1GEXKOegxKgANn5z0+u4rOdNp+f1SCL0eQ2recLkkLeG505OrwbZzVfmuuk7brZK9A4ErhutPc+AsxPoQ0q5VBpcrgAAAA=); }
+
+  /* напис на екрані «друкується» по літері */
+  .msg { display: none; }
+  .v3 .msg { display: block; position: absolute; left: 39px; top: 101px; width: 404px; text-align: center; opacity: 0;
+    color: #000; mix-blend-mode: overlay; text-shadow: 2px 2px 0 rgba(0, 0, 0, .25); font: 24px/26px "Press Start 2P", "Courier New", monospace; }
+  .msg span { display: inline-block; }
+  .v3 #root.on .hi   { animation: msg .68s 1.32s; }
+  .v3 #root.out .bye { animation: msg .93s .25s; }
+  .v3 #root.on .hi span   { animation: type .3s 1.32s steps(6) backwards; }
+  .v3 #root.out .bye span { animation: type .35s .25s steps(8) backwards; }
+  @keyframes msg { 0%, 99% { opacity: 1; } }
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px -4px 0); } }
+
+  /* вміст екрана проявляється піксельними кроками, а перед зникненням так само стирається */
+  .v3 #root.on :is(.face.cover, .face.vid) { animation: draw .4s 2s steps(8) backwards; }
+  .v3 #root.on .title  { animation: wipe .4s 2.05s steps(16) backwards; }
+  .v3 #root.on .artist { animation: wipe .4s 2.2s steps(16) backwards; }
+  .v3 #root.on .bar    { animation: wipe .35s 2.35s steps(12) backwards; }
+  .v3 #root.on .osd    { animation: wipe .3s 2.45s steps(8) backwards; }
+  .v3 #root.out :is(.face, .txt, .osd, .bar, .pad) { animation: erase .22s steps(8) forwards; }
+  @keyframes draw  { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 -3px -3px 0); } }
+  @keyframes wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -3px -3px 0); } }
+  @keyframes erase { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 0 100% 0); } }
+
   /* ?qrzoom>1: плитка з QR росте поверх плеєра й не виходить за межі джерела */
   /* масштабуємо QR і рамку, а не весь .badge: інакше обкладинка на час анімації випадала б із накладення */
   .v3 .flip .badge { transform: none; }
@@ -249,7 +354,8 @@
   .v3.zoomed #root.flip :is(.osd, .bar) { opacity: 0; }
 
   @media (prefers-reduced-motion: reduce) {
-    #root, .face, .txt, .badge, .panel, .pad { transition: none; }
+    #root.on, #root.out, .face, .txt, .badge, .panel, .pad { transition: none; }
+    .v3 #root, .v3 #root * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
@@ -271,6 +377,8 @@
               d="M62 40H88A12 12 0 0 1 100 52V104A12 12 0 0 1 88 116H36A12 12 0 0 1 24 104V52A12 12 0 0 1 36 40H62"/>
       </svg>
     </div>
+    <div class="msg hi"><span>HELLO!</span></div>
+    <div class="msg bye"><span>BYE-BYE!</span></div>
     <div class="osd" id="osd"></div>
     <div class="bar"><i id="bar"></i></div>
     <div class="txt title" id="title"><span class="in"></span></div>
@@ -338,7 +446,9 @@
     d.classList.toggle("right", pos[1] === "r");
     d.classList.toggle("top", pos[0] === "t");
     d.classList.toggle("mid", pos[0] === "m");
-    root.style.transform = `scale(${clamp(num("scale") || 1, 0.25, 4)})`;
+    const k = clamp(num("scale") || 1, 0.25, 4);
+    root.style.transform = `scale(${k})`;
+    st("--k", k);
     const zoom = clamp(num("qrzoom") || 1, 1, 3.5);
     st("--zoom", zoom);
     d.classList.toggle("zoomed", zoom > 1);
@@ -372,6 +482,10 @@
   const root = $("root"), prog = $("prog"), trackPath = document.querySelector(".track");
   let track = null, syncedAt = 0, lastKey = "", lastOk = 0;
   applyLook();
+  // «Ретро»: рухома копія наліпки з хом'яком і накладка вимкненого екрана (картинки вже є в сторінці, тож лише клонуємо)
+  for (const c of ["nopet", "slot", "knob"]) $("dev").append(Object.assign(document.createElement("div"), { className: c }));
+  for (const img of [...$("dev").querySelectorAll("img")]) { const c = img.cloneNode(); c.classList.add("pet"); $("dev").append(c); }
+  $("dev").append(Object.assign(document.createElement("div"), { className: "lcd" }));
 
   // приклад треку для попереднього перегляду (?demo=1), коли нічого не грає
   const DEMO_COVER = "data:image/svg+xml," + encodeURIComponent(
@@ -438,7 +552,7 @@
   function fit(box) {
     const inner = box.firstElementChild;
     inner.getAnimations().forEach((a) => a.cancel());
-    box.getAnimations().forEach((a) => a.cancel());
+    box.getAnimations().forEach((a) => { if (!(a instanceof CSSAnimation)) a.cancel(); });   // анімацію появи (CSS) не чіпаємо
     while (inner.children.length > 1) inner.lastElementChild.remove();
     box.classList.remove("scroll");
     const first = inner.firstElementChild;
@@ -509,20 +623,37 @@
     drawQR(link, `hsl(${c.h} ${Math.min(c.s, 40)}% 10%)`);   // майже чорний з відтінком акценту: максимальний контраст
   }
 
+  // ---- поява, коли музика грає, і зникнення, коли її вимкнули або поставили на паузу
+  // Локальний сервер опитуємо щосекунди, і між треками він на мить каже «пауза», тож чекаємо ще одне опитування.
+  const HIDE_MS = POLL_MS < 2000 ? 900 : 0;
+  let quietAt = 0;
+  function show() {
+    quietAt = 0;
+    if (root.classList.contains("on")) return;
+    root.classList.remove("out", "flip");
+    root.classList.add("on");
+    if (ver === 3) setTimeout(() => { fit($("title")); fit($("artist")); }, 2400);   // прокрутка довгої назви — від моменту, коли її видно
+  }
+  function hide() {
+    if (root.classList.contains("on")) { root.classList.remove("on"); root.classList.add("out"); }
+    track = null;
+  }
+
   async function poll() {
     let t;
     try {
       const r = await fetch(NOW, { cache: "no-store" });
       t = await r.json();
+      if (t.error && !t.active) throw new Error(t.error);     // сервер не достукався до Spotify: це збій, а не вимкнена музика
       lastOk = Date.now();
     } catch (e) {
       if (!DEMO) {                                            // короткий збій не помітний: ховаємо лише після 20 с без відповіді
-        if (Date.now() - lastOk > 20000) { root.classList.remove("on"); track = null; }
+        if (Date.now() - lastOk > 20000) hide();
         return;
       }
       t = {};
     }
-    if (DEMO && (!t.active || !t.title)) t = demoTrack(t);
+    if (DEMO && (!t.active || !t.title || !t.playing)) t = demoTrack(t);
 
     // далі будь-яка помилка лише пишеться в консоль, віджет від цього не зникає
     try {
@@ -530,9 +661,9 @@
       cfg = t.cfg && typeof t.cfg === "object" ? t.cfg : {};
       applyLook(t);
       try { syncVideo(t); } catch (e) { console.warn("video:", e); }
-      if (!t.active || !t.title) {
-        root.classList.remove("on");
-        track = null;
+      if (!t.active || !t.title || !t.playing) {
+        quietAt ||= Date.now();
+        if (Date.now() - quietAt >= HIDE_MS) hide();
       } else {
         const key = t.title + "|" + t.artist + "|" + t.duration;
         if (key !== lastKey) {
@@ -548,7 +679,7 @@
         }
         track = t;
         syncedAt = performance.now();
-        root.classList.add("on");
+        show();
       }
     } catch (e) { console.warn("widget:", e); }
   }
