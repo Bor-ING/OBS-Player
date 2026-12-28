@@ -371,9 +371,8 @@
   @keyframes wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -3px -3px 0); } }
   @keyframes erase { from { clip-path: inset(0 -3px -3px 0); } to { clip-path: inset(0 0 100% 0); } }
 
-  /* зміна пісні в «Ретро»: натискається FF (назад — REW), хом'як підстрибує, текст переписується по літері з курсором-блоком,
+  /* зміна пісні в «Ретро»: натискається FF (назад — REW), хом'як підстрибує, літери в тексті перебираються й дописуються,
      обкладинка розсипається на великі пікселі, вони по одному стають новою, і та набирає різкості (див. changeRetro) */
-  .cur { display: inline-block; width: 1em; height: 1em; vertical-align: top; background: currentColor; }
   .v3 .txt.rewrite .in { white-space: pre; }
   .morph { display: none; }
   .v3 .morphing .morph { display: block; background: none; filter: grayscale(1); mix-blend-mode: overlay; box-shadow: 2px 2px 0 rgba(0, 0, 0, .25); transition: none; }
@@ -724,25 +723,34 @@
     return false;
   }
 
-  // «Ретро»: переписує рядок по літері. Далі курсора ще старий текст, позаду — вже новий (назад — справа наліво)
+  // «Ретро»: літери перебираються й по черзі стають новими, довша назва дописується, коротша стирається з кінця
+  // (назад — те саме справа наліво)
+  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   async function rewrite(box, text, ms, back, id) {
     const inner = box.firstElementChild, size = parseFloat(getComputedStyle(box).fontSize), fits = Math.floor(box.clientWidth / size);
     const old = inner.firstElementChild?.textContent || "";
     const shift = Math.round(-new DOMMatrix(getComputedStyle(inner).transform).e / size);   // довга назва могла вже від'їхати
     const from = (shift > 0 ? old + "   " + old : old).slice(Math.max(0, shift), Math.max(0, shift) + fits);
-    const to = text.slice(0, fits), n = Math.max(from.length, to.length), a = from.padEnd(n), b = to.padEnd(n);
-    const line = document.createElement("span"), cur = Object.assign(document.createElement("i"), { className: "cur" });
+    const to = text.slice(0, fits), n = Math.max(from.length, to.length);
+    const line = document.createElement("span");
+    line.textContent = from;
     inner.replaceChildren(line);
     fit(box);                                            // спиняє прокрутку старого тексту
     box.classList.add("rewrite");
+    const any = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
     const t0 = performance.now();
-    for (let i = 0; i <= n && id === changeId; i = Math.min(n + 1, Math.max(i + 1, Math.round((performance.now() - t0) / ms * n)))) {
-      const c = back ? n - 1 - i : i;                    // де зараз курсор
-      if (i === n) line.textContent = b;
-      else if (back) line.replaceChildren(a.slice(0, c), cur, b.slice(c + 1));
-      else line.replaceChildren(b.slice(0, c), cur, a.slice(c + 1));
-      await sleep(ms / n);
+    for (let p = 0; p < 1 && id === changeId; p = (performance.now() - t0) / ms) {
+      let out = "";
+      for (let i = 0; i < n; i++) {
+        const k = (back ? n - 1 - i : i) / Math.max(1, n - 1);       // черга літери
+        const start = k * .6, done = start + .4;
+        const a = from[i] || "", b = to[i] || "";
+        out += p >= done ? b || " " : p < start ? a || " " : (a || b) === " " || b === " " ? " " : any();
+      }
+      line.textContent = out.trimEnd();
+      await sleep(45);
     }
+    if (id === changeId) line.textContent = to;
     box.classList.remove("rewrite");
   }
   // «Ретро»: стара обкладинка грубішає до 8×8 пікселів, вони хвилею по одному стають новими, далі нова набирає різкості
@@ -785,8 +793,8 @@
     track = t; syncedAt = performance.now();             // час і смуга прогресу переходять на нову пісню разом із текстом
     await Promise.all([
       morphCover(old, img, 850, back, id),
-      rewrite($("title"), t.title || "Без назви", 650, back, id),
-      sleep(120).then(() => id === changeId && rewrite($("artist"), t.artist || "", 600, back, id)),
+      rewrite($("title"), t.title || "Без назви", 800, back, id),
+      sleep(120).then(() => id === changeId && rewrite($("artist"), t.artist || "", 700, back, id)),
     ]);
     if (id !== changeId) return;
     await applyTrack(t, id);
